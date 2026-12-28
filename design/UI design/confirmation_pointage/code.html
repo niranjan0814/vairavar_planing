@@ -1,0 +1,163 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirmation pointage — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[440px] mx-auto flex flex-col justify-between px-page-margin py-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Brand Header -->
+    <header class="flex items-center justify-center pt-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-[36px] h-[36px] rounded-md bg-secondary text-on-secondary flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 14C7 9.58172 11.9249 6 18 6C24.0751 6 29 9.58172 29 14H7Z" fill="#FFFFFF"></path>
+            <rect x="6" y="16.5" width="24" height="3.5" rx="1.75" fill="#F59E0B"></rect>
+            <path d="M7 22.5H29V24.5C29 27.5376 26.5376 30 23.5 30H12.5C9.46243 30 7 27.5376 7 24.5V22.5Z" fill="#FFFFFF"></path>
+          </svg>
+        </div>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Black &amp; White Burger</span>
+      </div>
+    </header>
+
+    <!-- Success Confirmation Card -->
+    <main class="w-full my-auto">
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline-variant rounded-xl p-gutter-xl flex flex-col items-center text-center gap-gutter-lg">
+        <div class="w-[76px] h-[76px] rounded-full bg-success text-on-success flex items-center justify-center">
+          <span class="material-symbols-outlined text-[40px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Pointage enregistré</h1>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Votre arrivée a bien été prise en compte. Bon service !
+          </p>
+        </div>
+
+        <!-- Recorded Time Block -->
+        <div class="w-full bg-success-container border border-success rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Heure d&#39;arrivée enregistrée</span>
+          <span class="font-headline text-headline-lg text-on-success-container tabular-nums" data-design-text-token="headline-lg">11:32</span>
+          <span class="font-body text-body-sm text-on-success-container" data-design-text-token="body-sm">Vendredi 25 déc. • Service du midi (Cuisine)</span>
+        </div>
+
+        <a href="../accueil-en-service/AccueilEnService.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center min-h-[56px] px-gutter-lg py-gutter-sm rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Retour à l&#39;accueil</span>
+        </a>
+      </section>
+    </main>
+
+    <footer class="pb-gutter-sm text-center">
+      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+        Black &amp; White Burger • Lyon Presqu&#39;île
+      </p>
+    </footer>
+
+  </div>
+
+
+</body></html>

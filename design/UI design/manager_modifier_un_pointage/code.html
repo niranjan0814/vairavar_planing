@@ -1,0 +1,223 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager — Modifier un pointage — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[440px] mx-auto flex flex-col bg-surface-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Top Bar -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-md">
+      <a href="../manager-validation/ManagerValidation.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Retour aux pointages" class="inline-flex items-center justify-center w-[48px] h-[48px] rounded-md text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Modifier le pointage</h1>
+      <div class="w-[48px]" aria-hidden="true"></div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Employee & Shift Info -->
+      <section class="bg-surface border border-outline-variant rounded-xl p-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Lucas Moreau</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Jeudi 24 déc. • Cuisine (Service du soir)</span>
+        </div>
+        <span class="font-label text-label-sm text-on-surface-variant tabular-nums shrink-0" data-design-text-token="label-sm">Prévu 18:30 – 22:30</span>
+      </section>
+
+      <!-- Edit Form with Required Reason -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div id="edit-error" role="alert" hidden class="flex items-start gap-gutter-sm p-gutter-md rounded-md bg-error-container border border-error text-on-error-container">
+          <span class="material-symbols-outlined text-[20px] text-error shrink-0" aria-hidden="true">error</span>
+          <span class="font-body text-body-sm text-on-error-container" data-design-text-token="body-sm">Le motif de modification est obligatoire.</span>
+        </div>
+
+        <div id="edit-success" role="status" hidden class="flex items-start gap-gutter-sm p-gutter-md rounded-md bg-success-container border border-success text-on-success-container">
+          <span class="material-symbols-outlined text-[20px] text-success shrink-0" aria-hidden="true">check_circle</span>
+          <span class="font-body text-body-sm text-on-success-container" data-design-text-token="body-sm">Pointage corrigé et enregistré dans l&#39;historique.</span>
+        </div>
+
+        <form id="edit-entry-form" novalidate class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="entry-start" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Arrivée</label>
+              <input id="entry-start" type="time" value="18:30" class="w-full min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface tabular-nums focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="entry-end" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Départ</label>
+              <input id="entry-end" type="time" value="22:45" class="w-full min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface tabular-nums focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="entry-reason" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+              Motif de modification <span class="text-error">*</span>
+            </label>
+            <textarea id="entry-reason" rows="3" required placeholder="Ex. : Oubli de badgeage au départ, nettoyage cuisine terminé à 22h45." class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15"></textarea>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center min-h-[56px] px-gutter-lg py-gutter-sm rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change cursor-pointer">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer la correction</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Change History (Historique des modifications) -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Historique des modifications</h2>
+
+        <div class="bg-surface border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs pb-gutter-sm border-b border-outline-variant">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Thomas Bernard (Manager)</span>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums shrink-0" data-design-text-token="body-sm">25 déc. • 08:15</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              Départ ajusté de 23:15 à 22:45 — Motif : « Oubli de badgeage après fermeture. »
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Lucas Moreau (Pointeuse)</span>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums shrink-0" data-design-text-token="body-sm">24 déc. • 18:30</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              Arrivée pointée par QR code à 18:30.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById('edit-entry-form');
+      const reason = document.getElementById('entry-reason');
+      const errorEl = document.getElementById('edit-error');
+      const successEl = document.getElementById('edit-success');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        errorEl.hidden = true;
+        successEl.hidden = true;
+        if (!reason.value.trim()) {
+          errorEl.hidden = false;
+          reason.focus();
+          return;
+        }
+        successEl.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

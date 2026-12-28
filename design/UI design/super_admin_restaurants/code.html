@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin — Restaurants — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex bg-surface-container" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Super Admin Desktop Sidebar -->
+    <aside class="w-[264px] shrink-0 bg-surface border-r border-outline-variant flex flex-col justify-between p-gutter-lg min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Header -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-[40px] h-[40px] rounded-md bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+            <svg width="22" height="22" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M7 14C7 9.58172 11.9249 6 18 6C24.0751 6 29 9.58172 29 14H7Z" fill="#FFFFFF"></path>
+              <rect x="6" y="16.5" width="24" height="3.5" rx="1.75" fill="#F59E0B"></rect>
+              <path d="M7 22.5H29V24.5C29 27.5376 26.5376 30 23.5 30H12.5C9.46243 30 7 27.5376 7 24.5V22.5Z" fill="#FFFFFF"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-title text-title-md text-on-surface leading-tight" data-design-text-token="title-md">Black &amp; White</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Super Admin</span>
+          </div>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <nav aria-label="Navigation Super Admin" class="flex flex-col gap-gutter-xs">
+          <a href="../admin-restaurants/AdminRestaurants.html" aria-current="page" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-secondary text-on-secondary flex items-center gap-gutter-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Restaurants</span>
+          </a>
+
+          <a href="../admin-creer-restaurant/AdminCreerRestaurant.html" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface flex items-center gap-gutter-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_business</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Créer un restaurant</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Super Admin Account Footer -->
+      <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-[36px] h-[36px] rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">SL</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Sophie Laurent</span>
+            <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Direction réseau</span>
+          </div>
+        </div>
+        <a href="../connexion/Connexion.html" class="min-h-[44px] px-gutter-sm rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface flex items-center gap-gutter-sm transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Déconnexion</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Desktop Content -->
+    <main class="flex-1 px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg max-w-[1120px]">
+
+      <!-- Page Header -->
+      <header class="flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Restaurants</h1>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Suivez l&#39;état des établissements et gérez les accès managers.
+          </p>
+        </div>
+
+        <a href="../admin-creer-restaurant/AdminCreerRestaurant.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg py-gutter-sm rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Créer un restaurant</span>
+        </a>
+      </header>
+
+      <!-- KPI Summary Strip -->
+      <section class="grid grid-cols-3 gap-gutter-md items-stretch">
+        <div data-component-id="card-summary-dark" data-component-type="card" data-component-variant="filled" class="bg-secondary text-on-secondary rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-xs h-full">
+          <span class="font-label text-label-sm text-on-secondary/75" data-design-text-token="label-sm">Total établissements</span>
+          <span class="font-headline text-headline-lg text-on-secondary tabular-nums" data-design-text-token="headline-lg">4</span>
+        </div>
+
+        <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface rounded-xl border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-xs h-full">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Restaurants actifs</span>
+          <span class="font-headline text-headline-lg text-success tabular-nums" data-design-text-token="headline-lg">3</span>
+        </div>
+
+        <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface rounded-xl border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-xs h-full">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Suspendus</span>
+          <span class="font-headline text-headline-lg text-error tabular-nums" data-design-text-token="headline-lg">1</span>
+        </div>
+      </section>
+
+      <!-- Search & Filter Bar -->
+      <section class="flex items-center justify-between gap-gutter-md">
+        <div class="relative flex-1 max-w-[400px]">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-gutter-md top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="shop-search" type="search" placeholder="Rechercher un restaurant ou un manager…" class="w-full min-h-[48px] pl-[44px] pr-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+        </div>
+
+        <div class="flex items-center gap-gutter-xs bg-surface border border-outline-variant rounded-md p-gutter-xs">
+          <button type="button" data-filter="all" class="filter-btn min-h-10 px-gutter-md rounded-sm bg-secondary text-on-secondary font-label text-label-sm cursor-pointer" data-design-text-token="label-sm">Tous (4)</button>
+          <button type="button" data-filter="actif" class="filter-btn min-h-10 px-gutter-md rounded-sm text-on-surface-variant hover:bg-surface-container font-label text-label-sm cursor-pointer" data-design-text-token="label-sm">Actifs (3)</button>
+          <button type="button" data-filter="suspendu" class="filter-btn min-h-10 px-gutter-md rounded-sm text-on-surface-variant hover:bg-surface-container font-label text-label-sm cursor-pointer" data-design-text-token="label-sm">Suspendus (1)</button>
+        </div>
+      </section>
+
+      <!-- Shops Table -->
+      <section class="bg-surface rounded-xl border border-outline-variant overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-outline-variant bg-surface-container">
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Restaurant</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Manager</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Équipe</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Statut</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-on-surface-variant text-right" data-design-text-token="label-sm">Action</th>
+              </tr>
+            </thead>
+            <tbody id="shops-tbody" class="divide-y divide-outline-variant">
+
+              <tr class="shop-row hover:bg-surface-container/50 transition-colors duration-state-change" data-status="actif" data-search="lyon presqu ile thomas bernard">
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Lyon Presqu&#39;île</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">18 rue de la République, 69002 Lyon</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Thomas Bernard</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">thomas.bernard@bwburger.fr</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">5 employés</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-component-id="badge-status-validated" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Actif</span>
+                  </span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <a href="../borne-comptoir/BorneComptoir.html" class="inline-flex items-center gap-gutter-xs px-gutter-md min-h-[40px] rounded-md border border-outline-variant bg-surface text-on-surface hover:bg-surface-container font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+                    <span>Borne QR</span>
+                  </a>
+                </td>
+              </tr>
+
+              <tr class="shop-row hover:bg-surface-container/50 transition-colors duration-state-change" data-status="actif" data-search="lyon part dieu nadia khelifi">
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Lyon Part-Dieu</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">42 cours Lafayette, 69003 Lyon</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Nadia Khelifi</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">nadia.khelifi@bwburger.fr</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">6 employés</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-component-id="badge-status-validated" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Actif</span>
+                  </span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <a href="../borne-comptoir/BorneComptoir.html" class="inline-flex items-center gap-gutter-xs px-gutter-md min-h-[40px] rounded-md border border-outline-variant bg-surface text-on-surface hover:bg-surface-container font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+                    <span>Borne QR</span>
+                  </a>
+                </td>
+              </tr>
+
+              <tr class="shop-row hover:bg-surface-container/50 transition-colors duration-state-change" data-status="actif" data-search="villeurbanne gratte ciel julien mercier">
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Villeurbanne Gratte-Ciel</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">112 avenue Henri Barbusse, 69100 Villeurbanne</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Julien Mercier</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">julien.mercier@bwburger.fr</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">4 employés</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-component-id="badge-status-validated" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Actif</span>
+                  </span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <a href="../borne-comptoir/BorneComptoir.html" class="inline-flex items-center gap-gutter-xs px-gutter-md min-h-[40px] rounded-md border border-outline-variant bg-surface text-on-surface hover:bg-surface-container font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+                    <span>Borne QR</span>
+                  </a>
+                </td>
+              </tr>
+
+              <tr class="shop-row hover:bg-surface-container/50 transition-colors duration-state-change" data-status="suspendu" data-search="grenoble centre claire moreau">
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Grenoble Centre</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">7 place Victor Hugo, 38000 Grenoble</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Claire Moreau</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">claire.moreau@bwburger.fr</span>
+                  </div>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">3 employés</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-error-container text-on-error-container">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Suspendu</span>
+                  </span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <a href="../admin-creer-restaurant/AdminCreerRestaurant.html" class="inline-flex items-center gap-gutter-xs px-gutter-md min-h-[40px] rounded-md border border-outline-variant bg-surface text-on-surface hover:bg-surface-container font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+                    <span>Gérer</span>
+                  </a>
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById('shop-search');
+      const filterButtons = document.querySelectorAll('.filter-btn');
+      const rows = document.querySelectorAll('.shop-row');
+      let currentFilter = 'all';
+
+      function applyFilters() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        rows.forEach((row) => {
+          const matchesStatus = currentFilter === 'all' || row.dataset.status === currentFilter;
+          const matchesSearch = !q || (row.dataset.search || '').includes(q);
+          row.hidden = !(matchesStatus && matchesSearch);
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+      }
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter || 'all';
+          filterButtons.forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'filter-btn min-h-[38px] px-gutter-md rounded-sm bg-secondary text-on-secondary font-label text-label-sm cursor-pointer'
+              : 'filter-btn min-h-[38px] px-gutter-md rounded-sm text-on-surface-variant hover:bg-surface-container font-label text-label-sm cursor-pointer';
+          });
+          applyFilters();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

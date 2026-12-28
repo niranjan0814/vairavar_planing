@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Borne comptoir — QR Code — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col justify-between bg-surface-container" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Kiosk Header -->
+    <header class="bg-surface border-b border-outline-variant px-gutter-xl py-gutter-lg flex items-center justify-between gap-gutter-lg">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-[48px] h-[48px] rounded-md bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+          <svg width="26" height="26" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 14C7 9.58172 11.9249 6 18 6C24.0751 6 29 9.58172 29 14H7Z" fill="#FFFFFF"></path>
+            <rect x="6" y="16.5" width="24" height="3.5" rx="1.75" fill="#F59E0B"></rect>
+            <path d="M7 22.5H29V24.5C29 27.5376 26.5376 30 23.5 30H12.5C9.46243 30 7 27.5376 7 24.5V22.5Z" fill="#FFFFFF"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Black &amp; White Burger</span>
+          <span class="font-body text-body-lg text-on-surface-variant" data-design-text-token="body-lg">Lyon Presqu&#39;île • Borne comptoir</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <span data-component-id="badge-status-validated" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Borne active</span>
+        </span>
+
+        <div class="bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">schedule</span>
+          <span id="kiosk-clock" class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">11:28:45</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Centered QR Card -->
+    <main class="flex-1 flex items-center justify-center px-gutter-xl py-gutter-xl">
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full max-w-[560px] bg-surface rounded-xl border border-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Pointage équipe</h1>
+          <p class="font-body text-body-lg text-on-surface-variant max-w-prose" data-design-text-token="body-lg">
+            Scannez ce QR code depuis votre téléphone pour pointer votre arrivée ou votre départ.
+          </p>
+        </div>
+
+        <!-- Large Auto-Refreshing QR Code Frame -->
+        <div class="relative p-gutter-lg rounded-xl bg-surface border-2 border-secondary flex items-center justify-center">
+          <svg id="qr-svg" width="300" height="300" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="QR code de pointage dynamique">
+            <rect width="21" height="21" fill="#FFFFFF"></rect>
+            <!-- Top-left finder -->
+            <path d="M0 0h7v7h-7z M1 1v5h5v-5z M2 2h3v3h-3z" fill="#111111" fill-rule="evenodd"></path>
+            <!-- Top-right finder -->
+            <path d="M14 0h7v7h-7z M15 1v5h5v-5z M16 2h3v3h-3z" fill="#111111" fill-rule="evenodd"></path>
+            <!-- Bottom-left finder -->
+            <path d="M0 14h7v7h-7z M1 15v5h5v-5z M2 16h3v3h-3z" fill="#111111" fill-rule="evenodd"></path>
+            <!-- Timing & data modules container -->
+            <g id="qr-modules" fill="#111111"></g>
+          </svg>
+        </div>
+
+        <!-- Countdown & Progress Bar -->
+        <div class="w-full flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">autorenew</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Code sécurisé renouvelé automatiquement</span>
+            </div>
+            <span id="qr-countdown" class="font-title text-title-md text-on-surface tabular-nums shrink-0" data-design-text-token="title-md">24 s</span>
+          </div>
+
+          <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="24" aria-label="Temps restant avant actualisation du QR code">
+            <div id="qr-progress-bar" class="h-full bg-primary rounded-full transition-colors duration-state-change" style="width: 80%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between pt-gutter-xs">
+            <span id="qr-token-label" class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Session #BWB-LY01-842</span>
+            <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Vendredi 25 décembre 2026</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Kiosk Status Footer -->
+    <footer class="bg-surface border-t border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+      <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Black &amp; White Burger • Pointeuse comptoir v2.4</span>
+      <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Actualisation toutes les 30 secondes</span>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const clockEl = document.getElementById('kiosk-clock');
+      const countdownEl = document.getElementById('qr-countdown');
+      const progressEl = document.getElementById('qr-progress-bar');
+      const modulesEl = document.getElementById('qr-modules');
+      const tokenEl = document.getElementById('qr-token-label');
+
+      let secondsLeft = 24;
+      let seed = 842;
+
+      function renderQrModules(currentSeed) {
+        if (!modulesEl) return;
+        let rects = '';
+        for (let y = 0; y < 21; y++) {
+          for (let x = 0; x < 21; x++) {
+            const inTopLeft = x < 8 && y < 8;
+            const inTopRight = x >= 13 && y < 8;
+            const inBottomLeft = x < 8 && y >= 13;
+            if (inTopLeft || inTopRight || inBottomLeft) continue;
+
+            const isTiming = (x === 6 || y === 6);
+            const hash = ((x * 37 + y * 53 + currentSeed * 19) ^ (x * y + currentSeed)) % 7;
+            if ((isTiming && (x + y) % 2 === 0) || (!isTiming && hash < 3)) {
+              rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+            }
+          }
+        }
+        modulesEl.innerHTML = rects;
+      }
+
+      function formatClock(date) {
+        const hh = String(date.getHours()).padStart(2, '0');
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        const ss = String(date.getSeconds()).padStart(2, '0');
+        return hh + ':' + mm + ':' + ss;
+      }
+
+      function tick() {
+        const now = new Date();
+        if (clockEl) clockEl.textContent = formatClock(now);
+
+        secondsLeft -= 1;
+        if (secondsLeft <= 0) {
+          secondsLeft = 30;
+          seed += 17;
+          renderQrModules(seed);
+          if (tokenEl) tokenEl.textContent = 'Session #BWB-LY01-' + seed;
+        }
+
+        if (countdownEl) countdownEl.textContent = secondsLeft + ' s';
+        if (progressEl) {
+          progressEl.style.width = Math.round((secondsLeft / 30) * 100) + '%';
+        }
+      }
+
+      renderQrModules(seed);
+      setInterval(tick, 1000);
+    })();
+  </script>
+
+
+</body></html>

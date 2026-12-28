@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager — Équipe — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[440px] mx-auto flex flex-col bg-surface-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Shared Manager Top Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-[36px] h-[36px] rounded-md bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 14C7 9.58172 11.9249 6 18 6C24.0751 6 29 9.58172 29 14H7Z" fill="#FFFFFF"></path>
+            <rect x="6" y="16.5" width="24" height="3.5" rx="1.75" fill="#F59E0B"></rect>
+            <path d="M7 22.5H29V24.5C29 27.5376 26.5376 30 23.5 30H12.5C9.46243 30 7 27.5376 7 24.5V22.5Z" fill="#FFFFFF"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-title text-title-md text-on-surface leading-tight" data-design-text-token="title-md">Black &amp; White Burger</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Manager • Lyon Presqu&#39;île</span>
+        </div>
+      </div>
+      <div class="w-[36px] h-[36px] rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0" aria-label="Thomas Bernard">
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">TB</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-[104px] flex flex-col gap-gutter-md">
+
+      <!-- Title & Add Employee Button -->
+      <section class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Équipe</h1>
+          <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">5 collaborateurs • 4 actifs</span>
+        </div>
+        <a href="../manager-employe/ManagerEmploye.html" data-component-id="button-icon-primary" data-component-type="button" data-component-variant="icon-primary" aria-label="Ajouter un employé" class="inline-flex items-center justify-center w-[48px] h-[48px] rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person_add</span>
+        </a>
+      </section>
+
+      <!-- Search Input -->
+      <section>
+        <label for="staff-search" class="sr-only">Rechercher un employé</label>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">search</span>
+          <input id="staff-search" type="search" placeholder="Rechercher un nom ou un poste…" class="w-full min-h-[52px] pl-[44px] pr-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant font-body text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+        </div>
+      </section>
+
+      <!-- Staff List -->
+      <section id="staff-list" class="flex flex-col gap-gutter-sm">
+
+        <a href="../manager-employe/ManagerEmploye.html" data-name="camille laurent equipiere cuisine caisse" class="staff-row bg-surface border border-outline-variant hover:border-secondary rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-[44px] h-[44px] rounded-full bg-surface-container text-on-surface flex items-center justify-center shrink-0">
+              <span class="font-label text-label-md" data-design-text-token="label-md">CL</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Camille Laurent</span>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Équipière • CDI 35h</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <a href="../manager-employe/ManagerEmploye.html" data-name="lucas moreau cuisinier grill" class="staff-row bg-surface border border-outline-variant hover:border-secondary rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-[44px] h-[44px] rounded-full bg-surface-container text-on-surface flex items-center justify-center shrink-0">
+              <span class="font-label text-label-md" data-design-text-token="label-md">LM</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Lucas Moreau</span>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Cuisinier • CDI 39h</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <a href="../manager-employe/ManagerEmploye.html" data-name="ines haddad responsable caisse" class="staff-row bg-surface border border-outline-variant hover:border-secondary rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-[44px] h-[44px] rounded-full bg-surface-container text-on-surface flex items-center justify-center shrink-0">
+              <span class="font-label text-label-md" data-design-text-token="label-md">IH</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Inès Haddad</span>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Responsable caisse • CDI 35h</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <a href="../manager-employe/ManagerEmploye.html" data-name="mehdi benali equipier salle" class="staff-row bg-surface border border-outline-variant hover:border-secondary rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-[44px] h-[44px] rounded-full bg-surface-container text-on-surface flex items-center justify-center shrink-0">
+              <span class="font-label text-label-md" data-design-text-token="label-md">MB</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Mehdi Benali</span>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Équipier salle • CDD 24h</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <a href="../manager-employe/ManagerEmploye.html" data-name="chloe petit equipiere inactif" class="staff-row bg-surface-container/60 border border-outline-variant hover:border-secondary rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-[44px] h-[44px] rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0">
+              <span class="font-label text-label-md" data-design-text-token="label-md">CP</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface-variant" data-design-text-token="title-md">Chloé Petit</span>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Équipière • 18h (Inactif)</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+
+      </section>
+
+    </main>
+
+    <!-- Shared Manager Bottom Navigation -->
+    <nav aria-label="Navigation manager" class="fixed bottom-0 left-0 right-0 z-30 max-w-[440px] mx-auto bg-surface border-t border-outline-variant px-gutter-xs py-gutter-xs">
+      <div class="grid grid-cols-5 gap-gutter-xs">
+        <a href="../manager-aujourd-hui/ManagerAujourdHui.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">today</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Jour</span>
+        </a>
+        <a href="../manager-planning/ManagerPlanning.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Planning</span>
+        </a>
+        <a href="../manager-validation/ManagerValidation.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">fact_check</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Pointages</span>
+        </a>
+        <a href="../manager-equipe/ManagerEquipe.html" aria-current="page" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface bg-primary-container/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">group</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Équipe</span>
+        </a>
+        <a href="../manager-rapport/ManagerRapport.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bar_chart</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Rapport</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const search = document.getElementById('staff-search');
+      const rows = document.querySelectorAll('.staff-row');
+      search.addEventListener('input', function () {
+        const q = search.value.trim().toLowerCase();
+        rows.forEach(function (row) {
+          const match = row.dataset.name.includes(q);
+          row.hidden = !match;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

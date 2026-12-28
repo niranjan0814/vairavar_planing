@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scanner QR — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[440px] mx-auto flex flex-col justify-between bg-secondary text-on-secondary px-page-margin py-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Top Bar -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <button data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" type="button" aria-label="Retour à l&#39;accueil" class="inline-flex items-center justify-center w-[48px] h-[48px] rounded-md bg-on-surface-variant/30 text-on-secondary hover:bg-on-surface-variant/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change cursor-pointer">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+      </button>
+
+      <h1 class="font-headline text-headline-sm text-on-secondary" data-design-text-token="headline-sm">Scanner le QR code</h1>
+
+      <button id="torch-btn" data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" type="button" aria-label="Activer le flash" aria-pressed="false" class="inline-flex items-center justify-center w-[48px] h-[48px] rounded-md bg-on-surface-variant/30 text-on-secondary hover:bg-on-surface-variant/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change cursor-pointer">
+        <span id="torch-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">flashlight_on</span>
+      </button>
+    </header>
+
+    <!-- Camera Viewfinder Frame -->
+    <main class="flex flex-col items-center justify-center gap-gutter-lg my-auto py-gutter-lg">
+      <div class="relative w-[264px] h-[264px] rounded-xl bg-on-surface-variant/20 flex items-center justify-center">
+        <!-- Corner Brackets -->
+        <span class="absolute top-0 left-0 w-[40px] h-[40px] border-t-4 border-l-4 border-primary rounded-tl-xl" aria-hidden="true"></span>
+        <span class="absolute top-0 right-0 w-[40px] h-[40px] border-t-4 border-r-4 border-primary rounded-tr-xl" aria-hidden="true"></span>
+        <span class="absolute bottom-0 left-0 w-[40px] h-[40px] border-b-4 border-l-4 border-primary rounded-bl-xl" aria-hidden="true"></span>
+        <span class="absolute bottom-0 right-0 w-[40px] h-[40px] border-b-4 border-r-4 border-primary rounded-br-xl" aria-hidden="true"></span>
+
+        <!-- Subtle Scan Guide -->
+        <div class="w-[216px] h-gutter-xs bg-primary/80 rounded-full" aria-hidden="true"></div>
+
+        <span class="material-symbols-outlined text-[48px] text-on-secondary/40 absolute" aria-hidden="true">qr_code_2</span>
+      </div>
+
+      <!-- Instructions -->
+      <div class="flex flex-col items-center text-center gap-gutter-xs max-w-[300px]">
+        <p class="font-title text-title-md text-on-secondary text-balance" data-design-text-token="title-md">
+          Visez le QR code du restaurant
+        </p>
+        <p class="font-body text-body-md text-on-secondary/80 text-pretty" data-design-text-token="body-md">
+          Placez le QR code affiché près de la caisse ou en cuisine à l&#39;intérieur du cadre pour enregistrer votre pointage.
+        </p>
+      </div>
+    </main>
+
+    <!-- Bottom Action -->
+    <footer class="flex flex-col gap-gutter-sm pb-gutter-sm">
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center min-h-[52px] px-gutter-lg py-gutter-sm rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change cursor-pointer">
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Annuler</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const torchBtn = document.getElementById('torch-btn');
+      const torchIcon = document.getElementById('torch-icon');
+      torchBtn.addEventListener('click', function () {
+        const active = torchBtn.getAttribute('aria-pressed') === 'true';
+        torchBtn.setAttribute('aria-pressed', String(!active));
+        torchIcon.textContent = !active ? 'flashlight_off' : 'flashlight_on';
+        torchBtn.classList.toggle('bg-primary', !active);
+        torchBtn.classList.toggle('text-on-primary', !active);
+        torchBtn.classList.toggle('bg-on-surface-variant/30', active);
+        torchBtn.classList.toggle('text-on-secondary', active);
+      });
+    })();
+  </script>
+
+
+</body></html>

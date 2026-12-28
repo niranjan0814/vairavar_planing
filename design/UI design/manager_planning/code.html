@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager — Planning — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[440px] mx-auto flex flex-col bg-surface-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Shared Manager Top Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-[36px] h-[36px] rounded-md bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 14C7 9.58172 11.9249 6 18 6C24.0751 6 29 9.58172 29 14H7Z" fill="#FFFFFF"></path>
+            <rect x="6" y="16.5" width="24" height="3.5" rx="1.75" fill="#F59E0B"></rect>
+            <path d="M7 22.5H29V24.5C29 27.5376 26.5376 30 23.5 30H12.5C9.46243 30 7 27.5376 7 24.5V22.5Z" fill="#FFFFFF"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-title text-title-md text-on-surface leading-tight" data-design-text-token="title-md">Black &amp; White Burger</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Manager • Lyon Presqu&#39;île</span>
+        </div>
+      </div>
+      <div class="w-[36px] h-[36px] rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0" aria-label="Thomas Bernard">
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">TB</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-[104px] flex flex-col gap-gutter-md">
+
+      <!-- Title & Add Shift CTA -->
+      <section class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Planning équipe</h1>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Semaine 52 • 21 – 27 déc.</span>
+        </div>
+        <a href="../manager-creneau/ManagerCreneau.html" data-component-id="button-icon-primary" data-component-type="button" data-component-variant="icon-primary" aria-label="Ajouter un créneau" class="inline-flex items-center justify-center w-[48px] h-[48px] rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">add</span>
+        </a>
+      </section>
+
+      <!-- Action Bar: Copy Previous Week & Publish -->
+      <section class="flex items-center gap-gutter-sm">
+        <button id="copy-week-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="flex-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-sm py-gutter-xs rounded-md bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">content_copy</span>
+          <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Copier la semaine précédente</span>
+        </button>
+
+        <button id="publish-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="shrink-0 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md py-gutter-xs rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">publish</span>
+          <span class="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">Publier</span>
+        </button>
+      </section>
+
+      <div id="planning-feedback" role="status" hidden class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-success-container border border-success text-on-success-container">
+        <span class="material-symbols-outlined text-[20px] text-success shrink-0" aria-hidden="true">check_circle</span>
+        <span id="planning-feedback-text" class="font-body text-body-sm text-on-success-container" data-design-text-token="body-sm">Planning publié à l&#39;équipe.</span>
+      </div>
+
+      <!-- Day Tabs (L M M J V S D) -->
+      <section aria-label="Jours de la semaine" class="bg-surface border border-outline-variant rounded-lg p-gutter-xs grid grid-cols-7 gap-gutter-xs">
+        <button type="button" class="min-h-[48px] rounded-md flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container cursor-pointer">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Lun</span>
+          <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">21</span>
+        </button>
+        <button type="button" class="min-h-[48px] rounded-md flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container cursor-pointer">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Mar</span>
+          <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">22</span>
+        </button>
+        <button type="button" class="min-h-[48px] rounded-md flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container cursor-pointer">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Mer</span>
+          <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">23</span>
+        </button>
+        <button type="button" class="min-h-[48px] rounded-md flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container cursor-pointer">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Jeu</span>
+          <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">24</span>
+        </button>
+        <button type="button" aria-pressed="true" class="min-h-[48px] rounded-md flex flex-col items-center justify-center bg-secondary text-on-secondary cursor-pointer">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Ven</span>
+          <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">25</span>
+        </button>
+        <button type="button" class="min-h-[48px] rounded-md flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container cursor-pointer">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Sam</span>
+          <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">26</span>
+        </button>
+        <button type="button" class="min-h-[48px] rounded-md flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container cursor-pointer">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Dim</span>
+          <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">27</span>
+        </button>
+      </section>
+
+      <!-- Staff Rows with Weekly Hours & Legal Limit Warnings -->
+      <section class="flex flex-col gap-gutter-sm">
+
+        <!-- Staff Row 1: Camille Laurent (Normal 35h) -->
+        <article data-component-id="card-shift" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Camille Laurent</span>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">35h 00 / sem.</span>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-xs">
+            <div class="bg-surface-container rounded-md px-gutter-sm py-gutter-xs flex flex-col">
+              <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">11:30 – 15:00</span>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Cuisine</span>
+            </div>
+            <div class="bg-surface-container rounded-md px-gutter-sm py-gutter-xs flex flex-col">
+              <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">18:30 – 22:30</span>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Caisse</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Staff Row 2: Lucas Moreau (> 48h warning!) -->
+        <article data-component-id="card-shift" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-error rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Lucas Moreau</span>
+            <span class="font-label text-label-sm text-error tabular-nums" data-design-text-token="label-sm">50h 00 / sem.</span>
+          </div>
+          <div class="bg-error-container border border-error rounded-md px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs text-on-error-container">
+            <span class="material-symbols-outlined text-[16px] text-error shrink-0" aria-hidden="true">warning</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Dépassement 48h hebdomadaires</span>
+          </div>
+          <div class="bg-surface-container rounded-md px-gutter-sm py-gutter-xs flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">11:30 – 15:30 • 18:00 – 23:00</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Cuisine</span>
+          </div>
+        </article>
+
+        <!-- Staff Row 3: Inès Haddad (7 consecutive days warning!) -->
+        <article data-component-id="card-shift" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-error rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Inès Haddad</span>
+            <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">42h 00 / sem.</span>
+          </div>
+          <div class="bg-error-container border border-error rounded-md px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs text-on-error-container">
+            <span class="material-symbols-outlined text-[16px] text-error shrink-0" aria-hidden="true">warning</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">7 jours travaillés consécutifs</span>
+          </div>
+          <div class="bg-surface-container rounded-md px-gutter-sm py-gutter-xs flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">11:00 – 17:00</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Caisse</span>
+          </div>
+        </article>
+
+        <!-- Staff Row 4: Mehdi Benali (Normal 24h) -->
+        <article data-component-id="card-shift" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Mehdi Benali</span>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">24h 00 / sem.</span>
+          </div>
+          <div class="bg-surface-container rounded-md px-gutter-sm py-gutter-xs flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">12:00 – 15:30</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Salle</span>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- Shared Manager Bottom Navigation -->
+    <nav aria-label="Navigation manager" class="fixed bottom-0 left-0 right-0 z-30 max-w-[440px] mx-auto bg-surface border-t border-outline-variant px-gutter-xs py-gutter-xs">
+      <div class="grid grid-cols-5 gap-gutter-xs">
+        <a href="../manager-aujourd-hui/ManagerAujourdHui.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">today</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Jour</span>
+        </a>
+        <a href="../manager-planning/ManagerPlanning.html" aria-current="page" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface bg-primary-container/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Planning</span>
+        </a>
+        <a href="../manager-validation/ManagerValidation.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">fact_check</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Pointages</span>
+        </a>
+        <a href="../manager-equipe/ManagerEquipe.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Équipe</span>
+        </a>
+        <a href="../manager-rapport/ManagerRapport.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bar_chart</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Rapport</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const feedback = document.getElementById('planning-feedback');
+      const feedbackText = document.getElementById('planning-feedback-text');
+      document.getElementById('copy-week-btn').addEventListener('click', function () {
+        feedbackText.textContent = 'Créneaux de la semaine 51 copiés avec succès.';
+        feedback.hidden = false;
+      });
+      document.getElementById('publish-btn').addEventListener('click', function () {
+        feedbackText.textContent = 'Planning de la semaine 52 publié à toute l’équipe.';
+        feedback.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

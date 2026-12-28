@@ -1,0 +1,203 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager — Ajouter / Modifier un créneau — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[440px] mx-auto flex flex-col bg-surface-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Top Bar -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-md">
+      <a href="../manager-planning/ManagerPlanning.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Retour au planning" class="inline-flex items-center justify-center w-[48px] h-[48px] rounded-md text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Créneau de service</h1>
+      <div class="w-[48px]" aria-hidden="true"></div>
+    </header>
+
+    <!-- Main Form -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div id="shift-saved" role="status" hidden class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-success-container border border-success text-on-success-container">
+          <span class="material-symbols-outlined text-[20px] text-success shrink-0" aria-hidden="true">check_circle</span>
+          <span class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">Créneau enregistré dans le planning.</span>
+        </div>
+
+        <form id="shift-form" class="flex flex-col gap-gutter-md">
+          <!-- Employee -->
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="shift-employee" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Employé</label>
+            <select id="shift-employee" class="w-full min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+              <option value="camille">Camille Laurent — Cuisine / Caisse</option>
+              <option value="lucas">Lucas Moreau — Cuisine</option>
+              <option value="ines">Inès Haddad — Caisse</option>
+              <option value="mehdi">Mehdi Benali — Salle</option>
+            </select>
+          </div>
+
+          <!-- Date -->
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="shift-date" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Date</label>
+            <input id="shift-date" type="date" value="2026-12-26" class="w-full min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface tabular-nums focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+          </div>
+
+          <!-- Start & End Time -->
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="shift-start" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Début</label>
+              <input id="shift-start" type="time" value="11:30" class="w-full min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface tabular-nums focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="shift-end" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Fin</label>
+              <input id="shift-end" type="time" value="15:30" class="w-full min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface tabular-nums focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+            </div>
+          </div>
+
+          <!-- Break Duration -->
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="shift-break" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Pause (minutes)</label>
+            <select id="shift-break" class="w-full min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface tabular-nums focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15">
+              <option value="0">Aucune pause (0 min)</option>
+              <option value="20">20 minutes</option>
+              <option value="30" selected>30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">60 minutes</option>
+            </select>
+          </div>
+
+          <!-- Calculated Duration Summary -->
+          <div class="bg-surface-container rounded-md p-gutter-md flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Durée effective</span>
+            <span class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">3h 30min</span>
+          </div>
+
+          <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center min-h-[56px] px-gutter-lg py-gutter-sm rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change cursor-pointer">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer le créneau</span>
+            </button>
+
+            <a href="../manager-planning/ManagerPlanning.html" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="w-full inline-flex items-center justify-center min-h-[48px] px-gutter-md py-gutter-sm rounded-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Annuler</span>
+            </a>
+          </div>
+        </form>
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('shift-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        document.getElementById('shift-saved').hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

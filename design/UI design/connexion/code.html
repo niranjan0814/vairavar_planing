@@ -1,0 +1,287 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — Black &amp; White Burger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F59E0B',
+        'on-primary': '#111111',
+        'primary-hover': '#EE9800',
+        'primary-container': '#FFEEDE',
+        'on-primary-container': '#472A00',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#111111',
+        'surface-container': '#F5F5F5',
+        'on-surface-container': '#111111',
+        'surface-container-high': '#E5E2E1',
+        'on-surface-variant': '#484646',
+        'outline': '#797676',
+        'outline-variant': '#E0E3E3',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#C5FFCA',
+        'on-success-container': '#003916',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full flex flex-col justify-between px-page-margin py-gutter-xl max-w-[440px] mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Brand Header -->
+    <header class="flex flex-col items-center text-center pt-gutter-lg pb-gutter-lg gap-gutter-md">
+      <!-- Black & White Burger Logo Mark -->
+      <div class="flex flex-col items-center gap-gutter-sm">
+        <div class="w-[64px] h-[64px] rounded-lg bg-secondary text-on-secondary flex items-center justify-center border border-secondary">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 14C7 9.58172 11.9249 6 18 6C24.0751 6 29 9.58172 29 14H7Z" fill="#FFFFFF"></path>
+            <rect x="6" y="16.5" width="24" height="3.5" rx="1.75" fill="#F59E0B"></rect>
+            <path d="M7 22.5H29V24.5C29 27.5376 26.5376 30 23.5 30H12.5C9.46243 30 7 27.5376 7 24.5V22.5Z" fill="#FFFFFF"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <span class="font-headline text-headline-md text-on-surface tracking-tight" data-design-text-token="headline-md">Black &amp; White Burger</span>
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Planning &amp; Pointeuse Équipe</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Auth Card -->
+    <main class="w-full my-auto">
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Connexion</h1>
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">Accédez à votre planning et pointez vos heures de service.</p>
+        </div>
+
+        <!-- Status Feedback Banner (hidden by default) -->
+        <div id="form-feedback-error" role="alert" hidden class="flex items-start gap-gutter-sm p-gutter-md rounded-md bg-error-container border border-error text-on-error-container">
+          <span class="material-symbols-outlined text-[20px] text-error shrink-0" aria-hidden="true">error</span>
+          <span id="form-feedback-error-text" class="font-body text-body-md text-on-error-container" data-design-text-token="body-md">Identifiants incorrects. Veuillez vérifier votre e-mail et votre mot de passe.</span>
+        </div>
+
+        <div id="form-feedback-success" role="status" hidden class="flex items-start gap-gutter-sm p-gutter-md rounded-md bg-success-container border border-success text-on-success-container">
+          <span class="material-symbols-outlined text-[20px] text-success shrink-0" aria-hidden="true">check_circle</span>
+          <span id="form-feedback-success-text" class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">Connexion réussie. Redirection vers votre espace…</span>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" novalidate class="flex flex-col gap-gutter-md">
+          <!-- Email Field -->
+          <div data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+            <label for="email-input" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Adresse e-mail</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">mail</span>
+              <input id="email-input" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="prenom.nom@bwburger.fr" class="w-full min-h-[52px] pl-[44px] pr-gutter-md py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-colors duration-state-change ease-state-change">
+            </div>
+            <span id="email-error" role="alert" hidden class="flex items-center gap-gutter-xs font-body text-body-sm text-error" data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Veuillez saisir une adresse e-mail valide.</span>
+            </span>
+          </div>
+
+          <!-- Password Field -->
+          <div data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+            <label for="password-input" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Mot de passe</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">lock</span>
+              <input id="password-input" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" class="w-full min-h-[52px] pl-[44px] pr-[52px] py-gutter-sm rounded-md bg-surface-container border border-outline-variant font-body text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-colors duration-state-change ease-state-change">
+              <button id="toggle-password-btn" type="button" aria-label="Afficher le mot de passe" aria-pressed="false" class="absolute right-gutter-xs inline-flex items-center justify-center w-[44px] h-[44px] rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <span id="toggle-password-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span id="password-error" role="alert" hidden class="flex items-center gap-gutter-xs font-body text-body-sm text-error" data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Veuillez saisir votre mot de passe.</span>
+            </span>
+          </div>
+
+          <!-- Primary Submit Button -->
+          <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center min-h-[56px] px-gutter-lg py-gutter-sm rounded-md bg-primary text-on-primary hover:bg-primary-hover active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Se connecter</span>
+            </button>
+
+            <!-- Forgot Password Action -->
+            <button id="forgot-password-btn" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-transparent text-on-surface hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="font-label text-label-md underline underline-offset-4" data-design-text-token="label-md">Mot de passe oublié</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- Subtle Restaurant Footer -->
+    <footer class="pt-gutter-lg pb-gutter-sm text-center">
+      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+        Problème de connexion ? Adressez-vous à votre responsable de service.
+      </p>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById('login-form');
+      const emailInput = document.getElementById('email-input');
+      const passwordInput = document.getElementById('password-input');
+      const emailError = document.getElementById('email-error');
+      const passwordError = document.getElementById('password-error');
+      const feedbackError = document.getElementById('form-feedback-error');
+      const feedbackErrorText = document.getElementById('form-feedback-error-text');
+      const feedbackSuccess = document.getElementById('form-feedback-success');
+      const feedbackSuccessText = document.getElementById('form-feedback-success-text');
+      const togglePasswordBtn = document.getElementById('toggle-password-btn');
+      const togglePasswordIcon = document.getElementById('toggle-password-icon');
+      const forgotPasswordBtn = document.getElementById('forgot-password-btn');
+
+      togglePasswordBtn.addEventListener('click', function () {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        togglePasswordIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+        togglePasswordBtn.setAttribute('aria-pressed', String(isHidden));
+        togglePasswordBtn.setAttribute(
+          'aria-label',
+          isHidden ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+        );
+      });
+
+      function setFieldError(input, errorEl, hasError) {
+        if (hasError) {
+          input.setAttribute('aria-invalid', 'true');
+          input.classList.remove('border-outline-variant', 'bg-surface-container');
+          input.classList.add('border-error', 'bg-error-container');
+          errorEl.hidden = false;
+        } else {
+          input.removeAttribute('aria-invalid');
+          input.classList.remove('border-error', 'bg-error-container');
+          input.classList.add('border-outline-variant', 'bg-surface-container');
+          errorEl.hidden = true;
+        }
+      }
+
+      emailInput.addEventListener('input', function () {
+        setFieldError(emailInput, emailError, false);
+        feedbackError.hidden = true;
+      });
+
+      passwordInput.addEventListener('input', function () {
+        setFieldError(passwordInput, passwordError, false);
+        feedbackError.hidden = true;
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        feedbackError.hidden = true;
+        feedbackSuccess.hidden = true;
+
+        const emailVal = emailInput.value.trim();
+        const passwordVal = passwordInput.value;
+        const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+        const isPasswordValid = passwordVal.length > 0;
+
+        setFieldError(emailInput, emailError, !isEmailValid);
+        setFieldError(passwordInput, passwordError, !isPasswordValid);
+
+        if (!isEmailValid || !isPasswordValid) {
+          feedbackErrorText.textContent = 'Veuillez renseigner correctement les champs requis.';
+          feedbackError.hidden = false;
+          return;
+        }
+
+        feedbackSuccessText.textContent = 'Connexion réussie. Redirection vers votre espace…';
+        feedbackSuccess.hidden = false;
+      });
+
+      forgotPasswordBtn.addEventListener('click', function () {
+        feedbackError.hidden = true;
+        feedbackSuccessText.textContent = 'Demande envoyée : contactez votre manager ou vérifiez votre boîte e-mail.';
+        feedbackSuccess.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

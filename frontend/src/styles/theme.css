@@ -1,0 +1,160 @@
+/* ==========================================================================
+ * Black & White Burger — Centralized Design Tokens (Single Source of Truth)
+ * Update colors, typography, spacing, radii, or motion here only.
+ * ========================================================================== */
+
+@theme inline {
+  /* Colors */
+  --color-primary: #F59E0B;
+  --color-on-primary: #111111;
+  --color-primary-hover: #EE9800;
+  --color-primary-container: #FFEEDE;
+  --color-on-primary-container: #472A00;
+
+  --color-secondary: #111111;
+  --color-on-secondary: #FFFFFF;
+
+  --color-surface: #FFFFFF;
+  --color-on-surface: #111111;
+  --color-surface-container: #F5F5F5;
+  --color-on-surface-container: #111111;
+  --color-surface-container-high: #E5E2E1;
+  --color-on-surface-variant: #484646;
+
+  --color-outline: #797676;
+  --color-outline-variant: #E0E3E3;
+
+  --color-success: #15803D;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #C5FFCA;
+  --color-on-success-container: #003916;
+
+  --color-error: #DC2626;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFEDEA;
+  --color-on-error-container: #690005;
+
+  /* Fonts (Inter loaded via next/font/google as --font-inter) */
+  --font-sans: var(--font-inter), "Inter", Arial, sans-serif;
+  --font-headline: var(--font-inter), "Inter", Arial, sans-serif;
+  --font-title: var(--font-inter), "Inter", Arial, sans-serif;
+  --font-body: var(--font-inter), "Inter", Arial, sans-serif;
+  --font-label: var(--font-inter), "Inter", Arial, sans-serif;
+
+  /* Spacing scale (8px base, 4px half-step) */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 20px;
+
+  /* Border Radius */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --transition-duration-state-change: 120ms;
+  --transition-duration-surface-enter: 200ms;
+  --transition-duration-surface-exit: 150ms;
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+/* Explicit Typography Scale Classes (always crisp & high-specificity) */
+.text-headline-lg {
+  font-family: var(--font-headline);
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.5px;
+  font-weight: 700;
+}
+
+.text-headline-md {
+  font-family: var(--font-headline);
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.25px;
+  font-weight: 700;
+}
+
+.text-headline-sm {
+  font-family: var(--font-headline);
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: 0px;
+  font-weight: 600;
+}
+
+.text-title-lg {
+  font-family: var(--font-title);
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: 0px;
+  font-weight: 600;
+}
+
+.text-title-md {
+  font-family: var(--font-title);
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: 0px;
+  font-weight: 600;
+}
+
+.text-body-lg {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-body-md {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-body-sm {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-label-lg {
+  font-family: var(--font-label);
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: 0px;
+  font-weight: 600;
+}
+
+.text-label-md {
+  font-family: var(--font-label);
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0px;
+  font-weight: 600;
+}
+
+.text-label-sm {
+  font-family: var(--font-label);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.1px;
+  font-weight: 500;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
