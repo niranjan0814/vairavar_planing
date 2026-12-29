@@ -176,6 +176,10 @@ export default function TeamPlanningPage() {
   const [pendingDeleteTemplate, setPendingDeleteTemplate] =
     React.useState<ShiftTemplateRecord | null>(null);
   const [deletingTpl, setDeletingTpl] = React.useState(false);
+
+  // Drag & drop state (draft shifts only)
+  const [draggingShiftId, setDraggingShiftId] = React.useState<number | null>(null);
+  const [dragOverCellKey, setDragOverCellKey] = React.useState<string | null>(null);
   const [formDate, setFormDate] = React.useState('');
   const [formStart, setFormStart] = React.useState('09:00');
   const [formEnd, setFormEnd] = React.useState('17:00');
@@ -440,6 +444,60 @@ export default function TeamPlanningPage() {
     setFormStatus('draft');
     setFormNotes('');
     setModalOpen(true);
+  }
+
+  async function handleDropShift(
+    targetUserId: number | null,
+    targetDateKey: string
+  ) {
+    setDragOverCellKey(null);
+    const shiftId = draggingShiftId;
+    setDraggingShiftId(null);
+
+    if (!shiftId || !canEdit) return;
+    if (todayLocalKey && targetDateKey < todayLocalKey) {
+      toast.error(t.teamPlanning.pastDateError);
+      return;
+    }
+
+    const shift = shifts.find((s) => s.id === shiftId);
+    if (!shift || shift.status !== 'draft' || shift.has_time_entries) return;
+
+    const currentDateKey = getLocalDateKey(shift.start_at, tz);
+    if (shift.user_id === targetUserId && currentDateKey === targetDateKey) {
+      return;
+    }
+
+    const startHHMM = getLocalTimeHHMM(shift.start_at, tz);
+    const endHHMM = getLocalTimeHHMM(shift.end_at, tz);
+    const newStartIso = localDateTimeToUtcIso(targetDateKey, startHHMM, tz);
+    let endDateStr = targetDateKey;
+    if (endHHMM <= startHHMM) {
+      const nextDay = addDaysUtc(new Date(`${targetDateKey}T00:00:00Z`), 1);
+      endDateStr = formatDateKeyUtc(nextDay);
+    }
+    const newEndIso = localDateTimeToUtcIso(endDateStr, endHHMM, tz);
+
+    try {
+      const res = await shiftsApi.update(shift.id, {
+        user_id: targetUserId,
+        start_at: newStartIso,
+        end_at: newEndIso,
+      });
+      toast.success(t.teamPlanning.updatedSuccess);
+      if (Array.isArray(res.warnings) && res.warnings.length > 0) {
+        for (const w of res.warnings) {
+          toast.warning(w.message, 7000);
+        }
+      }
+      if (user && weekMonday) await loadWeekData(user, weekMonday, shopIdParam);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError && err.status < 500
+          ? err.message
+          : t.auth.serverError
+      );
+    }
   }
 
   function applyTemplate(templateId: string) {
@@ -999,21 +1057,58 @@ export default function TeamPlanningPage() {
 
                   {weekDays.map((day) => {
                     const isPastDay = Boolean(todayLocalKey) && day.dateKey < todayLocalKey;
+                    const cellKey = `open|${day.dateKey}`;
+                    const isDropTarget = dragOverCellKey === cellKey && !isPastDay;
                     const cellOpenShifts = openShiftsByDay.get(day.dateKey) ?? [];
                     return (
                       <td
                         key={`open-${day.dateKey}`}
-                        className="p-1.5 border-l border-outline-variant min-w-[110px]"
+                        onDragOver={(e) => {
+                          if (!isPastDay && draggingShiftId !== null) {
+                            e.preventDefault();
+                            if (dragOverCellKey !== cellKey) setDragOverCellKey(cellKey);
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverCellKey === cellKey) setDragOverCellKey(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          void handleDropShift(null, day.dateKey);
+                        }}
+                        className={cn(
+                          'p-1.5 border-l border-outline-variant min-w-[110px] transition-colors',
+                          isDropTarget && 'bg-primary/15 ring-2 ring-inset ring-primary/70'
+                        )}
                       >
                         <div className="flex flex-col gap-1.5">
-                          {cellOpenShifts.map((s) => (
+                          {cellOpenShifts.map((s) => {
+                            const canDrag =
+                              canEdit &&
+                              s.status === 'draft' &&
+                              !s.has_time_entries &&
+                              !isPastDay;
+                            return (
                             <div
                               key={s.id}
+                              draggable={canDrag}
+                              onDragStart={(e) => {
+                                if (!canDrag) return;
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', String(s.id));
+                                setDraggingShiftId(s.id);
+                              }}
+                              onDragEnd={() => {
+                                setDraggingShiftId(null);
+                                setDragOverCellKey(null);
+                              }}
                               className={cn(
-                                'group rounded-[10px] p-2 text-left transition-colors border border-dashed',
+                                'group rounded-[10px] p-2 text-left transition-all border border-dashed',
                                 s.status === 'published'
                                   ? 'bg-primary/15 text-on-surface border-primary'
-                                  : 'bg-surface text-on-surface border-outline'
+                                  : 'bg-surface text-on-surface border-outline',
+                                canDrag && 'cursor-grab active:cursor-grabbing',
+                                draggingShiftId === s.id && 'opacity-40 scale-95'
                               )}
                             >
                               <div className="flex items-center justify-between gap-1">
@@ -1054,7 +1149,8 @@ export default function TeamPlanningPage() {
                                   : t.teamPlanning.statusDraft}
                               </div>
                             </div>
-                          ))}
+                            );
+                          })}
 
                           {canCreate && !isPastDay ? (
                             <button
@@ -1108,22 +1204,59 @@ export default function TeamPlanningPage() {
 
                     {weekDays.map((day) => {
                       const isPastDay = Boolean(todayLocalKey) && day.dateKey < todayLocalKey;
+                      const cellKey = `${emp.id}|${day.dateKey}`;
+                      const isDropTarget = dragOverCellKey === cellKey && !isPastDay;
                       const cellShifts =
                         shiftsByUserDay.get(`${emp.id}|${day.dateKey}`) ?? [];
                       return (
                         <td
                           key={day.dateKey}
-                          className="p-1.5 border-l border-outline-variant min-w-[110px]"
+                          onDragOver={(e) => {
+                            if (!isPastDay && draggingShiftId !== null) {
+                              e.preventDefault();
+                              if (dragOverCellKey !== cellKey) setDragOverCellKey(cellKey);
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverCellKey === cellKey) setDragOverCellKey(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            void handleDropShift(emp.id, day.dateKey);
+                          }}
+                          className={cn(
+                            'p-1.5 border-l border-outline-variant min-w-[110px] transition-colors',
+                            isDropTarget && 'bg-primary/15 ring-2 ring-inset ring-primary/70'
+                          )}
                         >
                           <div className="flex flex-col gap-1.5">
-                            {cellShifts.map((s) => (
+                            {cellShifts.map((s) => {
+                              const canDrag =
+                                canEdit &&
+                                s.status === 'draft' &&
+                                !s.has_time_entries &&
+                                !isPastDay;
+                              return (
                               <div
                                 key={s.id}
+                                draggable={canDrag}
+                                onDragStart={(e) => {
+                                  if (!canDrag) return;
+                                  e.dataTransfer.effectAllowed = 'move';
+                                  e.dataTransfer.setData('text/plain', String(s.id));
+                                  setDraggingShiftId(s.id);
+                                }}
+                                onDragEnd={() => {
+                                  setDraggingShiftId(null);
+                                  setDragOverCellKey(null);
+                                }}
                                 className={cn(
-                                  'group rounded-[10px] p-2 text-left transition-colors border',
+                                  'group rounded-[10px] p-2 text-left transition-all border',
                                   s.status === 'published'
                                     ? 'bg-secondary text-on-secondary border-secondary'
-                                    : 'bg-surface-container text-on-surface border-dashed border-outline'
+                                    : 'bg-surface-container text-on-surface border-dashed border-outline',
+                                  canDrag && 'cursor-grab active:cursor-grabbing',
+                                  draggingShiftId === s.id && 'opacity-40 scale-95'
                                 )}
                               >
                                 <div className="flex items-center justify-between gap-1">
@@ -1183,7 +1316,8 @@ export default function TeamPlanningPage() {
                                   </div>
                                 ) : null}
                               </div>
-                            ))}
+                              );
+                            })}
 
                             {canCreate && !isPastDay ? (
                               <button
