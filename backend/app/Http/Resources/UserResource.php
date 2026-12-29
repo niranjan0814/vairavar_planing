@@ -21,6 +21,10 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'contract_hours' => $this->contract_hours !== null ? (float) $this->contract_hours : null,
+            'hourly_rate' => $this->when(
+                $request->user() && ($request->user()->hasPermission('users.view') || $request->user()->hasPermission('reports.view')),
+                fn () => $this->hourly_rate !== null ? (float) $this->hourly_rate : null
+            ),
             'is_active' => $this->is_active,
             'has_kiosk_pin' => ! empty($this->kiosk_pin_hash),
             'locale' => $this->locale ?? 'fr',

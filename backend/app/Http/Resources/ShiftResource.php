@@ -31,10 +31,10 @@ class ShiftResource extends JsonResource
                 $this->time_entries_count !== null,
                 fn () => (int) $this->time_entries_count > 0
             ),
-            'user' => $this->whenLoaded('user', fn () => [
+            'user' => $this->whenLoaded('user', fn () => $this->user ? [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
-            ]),
+            ] : null),
         ];
     }
 }

@@ -104,6 +104,10 @@ class ShiftController extends Controller
             $query->where('user_id', $request->integer('user_id'));
         }
 
+        if ($request->boolean('open_only')) {
+            $query->whereNull('user_id');
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
         }
@@ -120,13 +124,170 @@ class ShiftController extends Controller
         ]);
     }
 
+    public function openShifts(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $shop = $actor->shop;
+
+        if (! $shop || ! $actor->is_active || $actor->hasPermission('clockin.bypass')) {
+            return response()->json([
+                'timezone' => $shop?->timezone ?: 'Europe/Paris',
+                'data' => [],
+            ]);
+        }
+
+        $tz = $shop->timezone ?: 'Europe/Paris';
+        $nowUtc = CarbonImmutable::now('UTC');
+
+        $query = Shift::query()
+            ->where('shop_id', $shop->id)
+            ->whereNull('user_id')
+            ->where('status', 'published')
+            ->where('start_at', '>=', $nowUtc)
+            ->orderBy('start_at');
+
+        if ($request->filled('week')) {
+            [$weekStartLocal, $weekEndLocal] = $this->resolveWeekBounds($request->query('week'), $tz);
+            $query->where('start_at', '<=', $weekEndLocal->utc())
+                ->where('end_at', '>=', $weekStartLocal->utc());
+        }
+
+        $openShifts = $query->get();
+
+        $data = $openShifts->map(function (Shift $shift) use ($actor, $shop) {
+            $arr = (new ShiftResource($shift))->resolve();
+            $arr['has_conflict'] = $this->hasOverlap(
+                $shop->id,
+                $actor->id,
+                $shift->start_at->toImmutable(),
+                $shift->end_at->toImmutable()
+            );
+
+            return $arr;
+        });
+
+        return response()->json([
+            'timezone' => $tz,
+            'data' => $data,
+        ]);
+    }
+
+    public function claim(Request $request, Shift $shift): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (! $actor->shop_id || (int) $shift->shop_id !== (int) $actor->shop_id) {
+            return response()->json([
+                'message' => 'Forbidden. This shift belongs to another shop.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        if (! $actor->is_active) {
+            return response()->json([
+                'message' => 'Inactive users cannot claim shifts.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($actor->hasPermission('clockin.bypass')) {
+            return response()->json([
+                'message' => 'Users with clock-in bypass permission cannot claim shifts.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $shop = Shop::findOrFail($shift->shop_id);
+        if (! $shop->is_active) {
+            return response()->json([
+                'message' => 'Cannot claim shifts for a suspended restaurant.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $errorResponse = null;
+        $claimedShift = null;
+
+        DB::transaction(function () use ($shift, $actor, $shop, $request, &$errorResponse, &$claimedShift): void {
+            $locked = Shift::query()->whereKey($shift->id)->lockForUpdate()->first();
+
+            if (! $locked || $locked->trashed()) {
+                $errorResponse = response()->json([
+                    'message' => 'This open shift is no longer available.',
+                ], Response::HTTP_NOT_FOUND);
+
+                return;
+            }
+
+            if ($locked->user_id !== null) {
+                $errorResponse = response()->json([
+                    'message' => 'This open shift has already been claimed.',
+                ], Response::HTTP_CONFLICT);
+
+                return;
+            }
+
+            if ($locked->status !== 'published') {
+                $errorResponse = response()->json([
+                    'message' => 'Only published open shifts can be claimed.',
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+
+                return;
+            }
+
+            $startAt = $locked->start_at->toImmutable();
+            $endAt = $locked->end_at->toImmutable();
+
+            if ($startAt->lessThan(CarbonImmutable::now('UTC'))) {
+                $errorResponse = response()->json([
+                    'message' => 'Cannot claim a shift that has already started.',
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+
+                return;
+            }
+
+            if ($this->hasOverlap($shop->id, $actor->id, $startAt, $endAt, $locked->id)) {
+                $errorResponse = response()->json([
+                    'message' => 'You already have an overlapping shift at this time.',
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+
+                return;
+            }
+
+            $locked->user_id = $actor->id;
+            $locked->save();
+
+            AuditLog::create([
+                'shop_id' => $shop->id,
+                'user_id' => $actor->id,
+                'entity_type' => 'shift',
+                'entity_id' => $locked->id,
+                'action' => 'claimed',
+                'old_values' => ['user_id' => null],
+                'new_values' => ['user_id' => $actor->id],
+                'ip_address' => $request->ip(),
+            ]);
+
+            $claimedShift = $locked;
+        });
+
+        if ($errorResponse) {
+            return $errorResponse;
+        }
+
+        $compliance = $this->compliance->checkWeek($shop, $actor->id, $claimedShift->start_at->toImmutable());
+        $claimedShift->load('user:id,name');
+
+        return response()->json([
+            'data' => new ShiftResource($claimedShift),
+            'compliance' => $compliance,
+            'warnings' => $compliance['warnings'],
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $actor = $request->user();
 
         $validated = $request->validate([
             'shop_id' => ['nullable', 'integer', 'exists:shops,id'],
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'label' => ['nullable', 'string', 'max:100'],
             'position' => ['nullable', 'string', 'max:100'],
             'start_at' => ['required', 'date'],
@@ -136,12 +297,18 @@ class ShiftController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $targetUser = User::findOrFail($validated['user_id']);
+        $targetUser = isset($validated['user_id']) ? User::findOrFail($validated['user_id']) : null;
         $shopId = $actor->isSuperAdmin()
-            ? ($validated['shop_id'] ?? $targetUser->shop_id)
+            ? ($validated['shop_id'] ?? $targetUser?->shop_id)
             : $actor->shop_id;
 
-        if (! $shopId || (int) $targetUser->shop_id !== (int) $shopId) {
+        if (! $shopId) {
+            return response()->json([
+                'message' => 'A shop_id is required.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($targetUser && (int) $targetUser->shop_id !== (int) $shopId) {
             return response()->json([
                 'message' => 'Forbidden. Target user does not belong to this shop.',
             ], Response::HTTP_FORBIDDEN);
@@ -154,13 +321,13 @@ class ShiftController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if (! $targetUser->is_active) {
+        if ($targetUser && ! $targetUser->is_active) {
             return response()->json([
                 'message' => 'Cannot assign shifts to an inactive user.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if ($targetUser->hasPermission('clockin.bypass')) {
+        if ($targetUser && $targetUser->hasPermission('clockin.bypass')) {
             return response()->json([
                 'message' => 'Users with clock-in bypass permission do not require shifts.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -190,7 +357,7 @@ class ShiftController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if ($this->hasOverlap($shop->id, $targetUser->id, $startAt, $endAt)) {
+        if ($targetUser && $this->hasOverlap($shop->id, $targetUser->id, $startAt, $endAt)) {
             return response()->json([
                 'message' => 'This employee already has an overlapping shift.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -198,7 +365,7 @@ class ShiftController extends Controller
 
         $shift = Shift::create([
             'shop_id' => $shop->id,
-            'user_id' => $targetUser->id,
+            'user_id' => $targetUser?->id,
             'label' => $validated['label'] ?? null,
             'position' => $validated['position'] ?? null,
             'start_at' => $startAt,
@@ -226,7 +393,15 @@ class ShiftController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        $compliance = $this->compliance->checkWeek($shop, $targetUser->id, $startAt);
+        $compliance = $targetUser
+            ? $this->compliance->checkWeek($shop, $targetUser->id, $startAt)
+            : [
+                'weekly_minutes' => 0,
+                'max_weekly_hours' => 48,
+                'days_worked' => 0,
+                'max_weekly_days' => 6,
+                'warnings' => [],
+            ];
         $shift->load('user:id,name');
 
         return response()->json([
@@ -247,6 +422,7 @@ class ShiftController extends Controller
         }
 
         $validated = $request->validate([
+            'user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'label' => ['nullable', 'string', 'max:100'],
             'position' => ['nullable', 'string', 'max:100'],
             'start_at' => ['sometimes', 'date'],
@@ -308,16 +484,39 @@ class ShiftController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if ($this->hasOverlap($shift->shop_id, $shift->user_id, $startAt, $endAt, $shift->id)) {
-            return response()->json([
-                'message' => 'This employee already has an overlapping shift.',
-            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        $effectiveUserId = array_key_exists('user_id', $validated)
+            ? $validated['user_id']
+            : $shift->user_id;
+
+        if ($effectiveUserId !== null) {
+            $targetUser = User::findOrFail($effectiveUserId);
+            if ((int) $targetUser->shop_id !== (int) $shift->shop_id) {
+                return response()->json([
+                    'message' => 'Forbidden. Target user does not belong to this shop.',
+                ], Response::HTTP_FORBIDDEN);
+            }
+            if (! $targetUser->is_active) {
+                return response()->json([
+                    'message' => 'Cannot assign shifts to an inactive user.',
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            if ($targetUser->hasPermission('clockin.bypass')) {
+                return response()->json([
+                    'message' => 'Users with clock-in bypass permission do not require shifts.',
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            if ($this->hasOverlap($shift->shop_id, $targetUser->id, $startAt, $endAt, $shift->id)) {
+                return response()->json([
+                    'message' => 'This employee already has an overlapping shift.',
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
         }
 
-        $oldValues = $shift->only(['label', 'position', 'start_at', 'end_at', 'break_minutes', 'status', 'notes']);
+        $oldValues = $shift->only(['user_id', 'label', 'position', 'start_at', 'end_at', 'break_minutes', 'status', 'notes']);
 
         $shift->fill([
             ...$validated,
+            'user_id' => $effectiveUserId,
             'start_at' => $startAt,
             'end_at' => $endAt,
         ])->save();
@@ -329,12 +528,20 @@ class ShiftController extends Controller
             'entity_id' => $shift->id,
             'action' => 'updated',
             'old_values' => $oldValues,
-            'new_values' => $shift->only(['label', 'position', 'start_at', 'end_at', 'break_minutes', 'status', 'notes']),
+            'new_values' => $shift->only(['user_id', 'label', 'position', 'start_at', 'end_at', 'break_minutes', 'status', 'notes']),
             'ip_address' => $request->ip(),
         ]);
 
         $shop = Shop::findOrFail($shift->shop_id);
-        $compliance = $this->compliance->checkWeek($shop, $shift->user_id, $startAt);
+        $compliance = $shift->user_id !== null
+            ? $this->compliance->checkWeek($shop, $shift->user_id, $startAt)
+            : [
+                'weekly_minutes' => 0,
+                'max_weekly_hours' => 48,
+                'days_worked' => 0,
+                'max_weekly_days' => 6,
+                'warnings' => [],
+            ];
         $shift->load('user:id,name');
 
         return response()->json([
@@ -429,8 +636,10 @@ class ShiftController extends Controller
 
         DB::transaction(function () use ($sourceShifts, $dayOffset, $tz, $todayLocal, $actor, &$copied, &$skipped, &$skippedPast): void {
             foreach ($sourceShifts as $shift) {
+                $isOpenShift = $shift->user_id === null;
                 $targetUser = $shift->user;
-                if (! $targetUser || ! $targetUser->is_active || $targetUser->hasPermission('clockin.bypass')) {
+
+                if (! $isOpenShift && (! $targetUser || ! $targetUser->is_active || $targetUser->hasPermission('clockin.bypass'))) {
                     $skipped++;
                     continue;
                 }
@@ -444,7 +653,7 @@ class ShiftController extends Controller
                 $newStart = $newStartLocal->utc();
                 $newEnd = $shift->end_at->toImmutable()->setTimezone($tz)->addDays($dayOffset)->utc();
 
-                if ($this->hasOverlap($shift->shop_id, $shift->user_id, $newStart, $newEnd)) {
+                if (! $isOpenShift && $this->hasOverlap($shift->shop_id, $shift->user_id, $newStart, $newEnd)) {
                     $skipped++;
                     continue;
                 }

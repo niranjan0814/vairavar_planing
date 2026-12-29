@@ -63,6 +63,7 @@ class UserController extends Controller
             'role_id' => ['required', 'integer', 'exists:roles,id'],
             'shop_id' => ['nullable', 'integer', 'exists:shops,id'],
             'contract_hours' => ['nullable', 'numeric', 'min:0', 'max:168'],
+            'hourly_rate' => ['nullable', 'numeric', 'min:0', 'max:500'],
             'is_active' => ['sometimes', 'boolean'],
             'kiosk_pin' => ['nullable', 'digits:4'],
         ]);
@@ -115,6 +116,7 @@ class UserController extends Controller
             'kiosk_pin_hash' => ! empty($validated['kiosk_pin']) ? Hash::make($validated['kiosk_pin']) : null,
             'must_change_password' => true,
             'contract_hours' => $validated['contract_hours'] ?? null,
+            'hourly_rate' => $validated['hourly_rate'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
@@ -185,6 +187,7 @@ class UserController extends Controller
             'role_id' => ['sometimes', 'integer', 'exists:roles,id'],
             'shop_id' => ['nullable', 'integer', 'exists:shops,id'],
             'contract_hours' => ['nullable', 'numeric', 'min:0', 'max:168'],
+            'hourly_rate' => ['nullable', 'numeric', 'min:0', 'max:500'],
             'is_active' => ['sometimes', 'boolean'],
             'kiosk_pin' => ['nullable', 'digits:4'],
         ]);
@@ -234,7 +237,7 @@ class UserController extends Controller
             }
         }
 
-        $oldValues = $user->only(['name', 'email', 'phone', 'role_id', 'shop_id', 'contract_hours', 'is_active']);
+        $oldValues = $user->only(['name', 'email', 'phone', 'role_id', 'shop_id', 'contract_hours', 'hourly_rate', 'is_active']);
 
         $pinInput = $validated['kiosk_pin'] ?? null;
         unset($validated['kiosk_pin']);
@@ -252,7 +255,7 @@ class UserController extends Controller
             'entity_id' => $user->id,
             'action' => 'updated',
             'old_values' => $oldValues,
-            'new_values' => $user->only(['name', 'email', 'phone', 'role_id', 'shop_id', 'contract_hours', 'is_active']),
+            'new_values' => $user->only(['name', 'email', 'phone', 'role_id', 'shop_id', 'contract_hours', 'hourly_rate', 'is_active']),
             'ip_address' => $request->ip(),
         ]);
 

@@ -4,10 +4,12 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Copy,
+  LayoutTemplate,
   Lock,
   Pencil,
   Plus,
   Send,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -29,10 +31,12 @@ import {
   ApiError,
   authApi,
   shiftsApi,
+  shiftTemplatesApi,
   shopsApi,
   usersApi,
   type AuthUser,
   type ShiftRecord,
+  type ShiftTemplateRecord,
   type ShopRecord,
 } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
@@ -133,6 +137,8 @@ function localDateTimeToUtcIso(dateStr: string, timeStr: string, tz: string): st
   return new Date(guess.getTime() - offsetMs).toISOString();
 }
 
+const OPEN_SHIFT_VALUE = '__open__';
+
 export default function TeamPlanningPage() {
   const router = useRouter();
   const { locale, setLocale, t } = useI18n();
@@ -143,6 +149,7 @@ export default function TeamPlanningPage() {
   const [selectedShopId, setSelectedShopId] = React.useState('');
   const [employees, setEmployees] = React.useState<AuthUser[]>([]);
   const [shifts, setShifts] = React.useState<ShiftRecord[]>([]);
+  const [templates, setTemplates] = React.useState<ShiftTemplateRecord[]>([]);
   const [weekMonday, setWeekMonday] = React.useState<Date | null>(null);
   const [todayLocalKey, setTodayLocalKey] = React.useState('');
   const [loading, setLoading] = React.useState(true);
@@ -151,10 +158,28 @@ export default function TeamPlanningPage() {
   // Shift modal state
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingShift, setEditingShift] = React.useState<ShiftRecord | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = React.useState('');
   const [formUserId, setFormUserId] = React.useState('');
+
+  // Templates modal state
+  const [templatesModalOpen, setTemplatesModalOpen] = React.useState(false);
+  const [editingTemplate, setEditingTemplate] = React.useState<ShiftTemplateRecord | null>(null);
+  const [tplName, setTplName] = React.useState('');
+  const [tplStart, setTplStart] = React.useState('11:00');
+  const [tplEnd, setTplEnd] = React.useState('15:00');
+  const [tplBreakMode, setTplBreakMode] = React.useState<'0' | '5' | '30' | 'custom'>('30');
+  const [tplBreak, setTplBreak] = React.useState('30');
+  const [tplLabel, setTplLabel] = React.useState('Open');
+  const [tplPosition, setTplPosition] = React.useState('Kitchen');
+  const [tplNotes, setTplNotes] = React.useState('');
+  const [savingTpl, setSavingTpl] = React.useState(false);
+  const [pendingDeleteTemplate, setPendingDeleteTemplate] =
+    React.useState<ShiftTemplateRecord | null>(null);
+  const [deletingTpl, setDeletingTpl] = React.useState(false);
   const [formDate, setFormDate] = React.useState('');
   const [formStart, setFormStart] = React.useState('09:00');
   const [formEnd, setFormEnd] = React.useState('17:00');
+  const [formBreakMode, setFormBreakMode] = React.useState<'0' | '5' | '30' | 'custom'>('30');
   const [formBreak, setFormBreak] = React.useState('30');
   const [formLabel, setFormLabel] = React.useState('');
   const [formPosition, setFormPosition] = React.useState('');
@@ -189,7 +214,7 @@ export default function TeamPlanningPage() {
       const weekStr = toIsoWeek(monday);
       const canViewUsers = hasPermission(currentUser, 'users.view');
       try {
-        const [shiftRes, userRes] = await Promise.all([
+        const [shiftRes, userRes, tplRes] = await Promise.all([
           shiftsApi.list({
             shop_id: shopIdNum,
             week: weekStr,
@@ -197,8 +222,10 @@ export default function TeamPlanningPage() {
           canViewUsers
             ? usersApi.list(shopIdNum ? { shop_id: shopIdNum } : undefined)
             : Promise.resolve(null),
+          shiftTemplatesApi.list(shopIdNum).catch(() => ({ data: [] })),
         ]);
         setShifts(shiftRes.data);
+        setTemplates(tplRes.data);
         if (userRes) {
           setEmployees(
             userRes.data.filter(
@@ -331,7 +358,7 @@ export default function TeamPlanningPage() {
       map.set(e.id, { id: e.id, name: e.name });
     }
     for (const s of shifts) {
-      if (!map.has(s.user_id)) {
+      if (s.user_id !== null && !map.has(s.user_id)) {
         map.set(s.user_id, {
           id: s.user_id,
           name: s.user?.name ?? `#${s.user_id}`,
@@ -341,9 +368,26 @@ export default function TeamPlanningPage() {
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [employees, shifts]);
 
+  const openShifts = React.useMemo(
+    () => shifts.filter((s) => s.user_id === null),
+    [shifts]
+  );
+
+  const openShiftsByDay = React.useMemo(() => {
+    const map = new Map<string, ShiftRecord[]>();
+    for (const s of openShifts) {
+      const dKey = getLocalDateKey(s.start_at, tz);
+      const list = map.get(dKey) ?? [];
+      list.push(s);
+      map.set(dKey, list);
+    }
+    return map;
+  }, [openShifts, tz]);
+
   const shiftsByUserDay = React.useMemo(() => {
     const map = new Map<string, ShiftRecord[]>();
     for (const s of shifts) {
+      if (s.user_id === null) continue;
       const dKey = getLocalDateKey(s.start_at, tz);
       const key = `${s.user_id}|${dKey}`;
       const list = map.get(key) ?? [];
@@ -374,38 +418,158 @@ export default function TeamPlanningPage() {
     weekDays.length > 0 &&
     weekDays[weekDays.length - 1].dateKey < todayLocalKey;
 
-  function openCreateModal(prefillUserId?: number, prefillDate?: string) {
+  function openCreateModal(prefillUserId?: number | null, prefillDate?: string) {
     setEditingShift(null);
+    setSelectedTemplateId('');
     setFormUserId(
-      prefillUserId
-        ? String(prefillUserId)
-        : displayEmployees[0]
-          ? String(displayEmployees[0].id)
-          : ''
+      prefillUserId === null
+        ? OPEN_SHIFT_VALUE
+        : prefillUserId
+          ? String(prefillUserId)
+          : displayEmployees[0]
+            ? String(displayEmployees[0].id)
+            : OPEN_SHIFT_VALUE
     );
     setFormDate(prefillDate ?? (weekDays[0]?.dateKey || ''));
     setFormStart('09:00');
     setFormEnd('17:00');
+    setFormBreakMode('30');
     setFormBreak('30');
-    setFormLabel('');
-    setFormPosition('');
+    setFormLabel('Open');
+    setFormPosition('Kitchen');
     setFormStatus('draft');
     setFormNotes('');
     setModalOpen(true);
   }
 
+  function applyTemplate(templateId: string) {
+    setSelectedTemplateId(templateId);
+    const tpl = templates.find((item) => String(item.id) === templateId);
+    if (!tpl) return;
+    setFormStart(tpl.start_time);
+    setFormEnd(tpl.end_time);
+    const bStr = String(tpl.break_minutes);
+    if (bStr === '0' || bStr === '5' || bStr === '30') {
+      setFormBreakMode(bStr);
+    } else {
+      setFormBreakMode('custom');
+    }
+    setFormBreak(bStr);
+    setFormLabel(tpl.label ?? '');
+    setFormPosition(tpl.position ?? '');
+    setFormNotes(tpl.notes ?? '');
+  }
+
   function openEditModal(shift: ShiftRecord) {
     setEditingShift(shift);
-    setFormUserId(String(shift.user_id));
+    setSelectedTemplateId('');
+    setFormUserId(shift.user_id === null ? OPEN_SHIFT_VALUE : String(shift.user_id));
     setFormDate(getLocalDateKey(shift.start_at, tz));
     setFormStart(getLocalTimeHHMM(shift.start_at, tz));
     setFormEnd(getLocalTimeHHMM(shift.end_at, tz));
-    setFormBreak(String(shift.break_minutes));
+    const bStr = String(shift.break_minutes);
+    if (bStr === '0' || bStr === '5' || bStr === '30') {
+      setFormBreakMode(bStr);
+    } else {
+      setFormBreakMode('custom');
+    }
+    setFormBreak(bStr);
     setFormLabel(shift.label ?? '');
     setFormPosition(shift.position ?? '');
     setFormStatus(shift.status);
     setFormNotes(shift.notes ?? '');
     setModalOpen(true);
+  }
+
+  function resetTemplateForm() {
+    setEditingTemplate(null);
+    setTplName('');
+    setTplStart('11:00');
+    setTplEnd('15:00');
+    setTplBreakMode('30');
+    setTplBreak('30');
+    setTplLabel('Open');
+    setTplPosition('Kitchen');
+    setTplNotes('');
+  }
+
+  function startEditTemplate(tpl: ShiftTemplateRecord) {
+    setEditingTemplate(tpl);
+    setTplName(tpl.name);
+    setTplStart(tpl.start_time);
+    setTplEnd(tpl.end_time);
+    const bStr = String(tpl.break_minutes);
+    if (bStr === '0' || bStr === '5' || bStr === '30') {
+      setTplBreakMode(bStr);
+    } else {
+      setTplBreakMode('custom');
+    }
+    setTplBreak(bStr);
+    setTplLabel(tpl.label ?? '');
+    setTplPosition(tpl.position ?? '');
+    setTplNotes(tpl.notes ?? '');
+  }
+
+  async function handleSaveTemplate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!tplName.trim() || !tplStart || !tplEnd) {
+      toast.error(t.auth.validationError);
+      return;
+    }
+    setSavingTpl(true);
+    try {
+      const payload = {
+        shop_id: isSuperAdmin ? shopIdParam : undefined,
+        name: tplName.trim(),
+        start_time: tplStart,
+        end_time: tplEnd,
+        break_minutes: Math.max(0, Number(tplBreak) || 0),
+        label: tplLabel.trim() || null,
+        position: tplPosition.trim() || null,
+        notes: tplNotes.trim() || null,
+      };
+      if (editingTemplate) {
+        await shiftTemplatesApi.update(editingTemplate.id, payload);
+      } else {
+        await shiftTemplatesApi.create(payload);
+      }
+      toast.success(t.teamPlanning.templateSavedSuccess);
+      resetTemplateForm();
+      const tplRes = await shiftTemplatesApi.list(shopIdParam);
+      setTemplates(tplRes.data);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError && err.status < 500
+          ? err.message
+          : t.auth.serverError
+      );
+    } finally {
+      setSavingTpl(false);
+    }
+  }
+
+  async function confirmDeleteTemplate() {
+    if (!pendingDeleteTemplate) return;
+    setDeletingTpl(true);
+    try {
+      await shiftTemplatesApi.remove(pendingDeleteTemplate.id);
+      toast.success(t.teamPlanning.templateDeletedSuccess);
+      if (editingTemplate?.id === pendingDeleteTemplate.id) {
+        resetTemplateForm();
+      }
+      setPendingDeleteTemplate(null);
+      const tplRes = await shiftTemplatesApi.list(shopIdParam);
+      setTemplates(tplRes.data);
+    } catch (err) {
+      setPendingDeleteTemplate(null);
+      toast.error(
+        err instanceof ApiError && err.status < 500
+          ? err.message
+          : t.auth.serverError
+      );
+    } finally {
+      setDeletingTpl(false);
+    }
   }
 
   async function handleSaveShift(event: React.FormEvent<HTMLFormElement>) {
@@ -459,12 +623,18 @@ export default function TeamPlanningPage() {
         notes: formNotes.trim() || undefined,
       };
 
+      const targetUserId =
+        formUserId === OPEN_SHIFT_VALUE || !formUserId ? null : Number(formUserId);
+
       const res = editingShift
-        ? await shiftsApi.update(editingShift.id, payload)
+        ? await shiftsApi.update(editingShift.id, {
+            ...payload,
+            user_id: targetUserId,
+          })
         : await shiftsApi.create({
             ...payload,
             shop_id: isSuperAdmin ? shopIdParam : undefined,
-            user_id: Number(formUserId),
+            user_id: targetUserId,
           });
 
       toast.success(
@@ -576,12 +746,26 @@ export default function TeamPlanningPage() {
   );
 
   const employeeOptions = React.useMemo(
-    () =>
-      employees.map((e) => ({
+    () => [
+      { value: OPEN_SHIFT_VALUE, label: t.teamPlanning.openShiftOption },
+      ...employees.map((e) => ({
         value: String(e.id),
         label: e.name,
       })),
-    [employees]
+    ],
+    [employees, t.teamPlanning.openShiftOption]
+  );
+
+  const templateOptions = React.useMemo(
+    () =>
+      templates.map((tpl) => ({
+        value: String(tpl.id),
+        label: `${tpl.name} (${tpl.start_time}–${tpl.end_time})`,
+        description: [tpl.label, tpl.position, `${tpl.break_minutes}m`]
+          .filter(Boolean)
+          .join(' • '),
+      })),
+    [templates]
   );
 
   const statusOptions = React.useMemo(
@@ -590,6 +774,45 @@ export default function TeamPlanningPage() {
       { value: 'published', label: t.teamPlanning.statusPublished },
     ],
     [t.teamPlanning.statusDraft, t.teamPlanning.statusPublished]
+  );
+
+  const labelOptions = React.useMemo(() => {
+    const base = [
+      { value: 'Open', label: t.teamPlanning.labelOpen },
+      { value: 'Close', label: t.teamPlanning.labelClose },
+      { value: 'Extra', label: t.teamPlanning.labelExtra },
+    ];
+    if (formLabel && !base.some((o) => o.value === formLabel)) {
+      return [...base, { value: formLabel, label: formLabel }];
+    }
+    return base;
+  }, [formLabel, t.teamPlanning.labelOpen, t.teamPlanning.labelClose, t.teamPlanning.labelExtra]);
+
+  const positionOptions = React.useMemo(() => {
+    const base = [
+      { value: 'Kitchen', label: t.teamPlanning.positionKitchen },
+      { value: 'Cashier', label: t.teamPlanning.positionCashier },
+      { value: 'Service', label: t.teamPlanning.positionService },
+    ];
+    if (formPosition && !base.some((o) => o.value === formPosition)) {
+      return [...base, { value: formPosition, label: formPosition }];
+    }
+    return base;
+  }, [
+    formPosition,
+    t.teamPlanning.positionKitchen,
+    t.teamPlanning.positionCashier,
+    t.teamPlanning.positionService,
+  ]);
+
+  const breakOptions = React.useMemo(
+    () => [
+      { value: '0', label: '0 mins' },
+      { value: '5', label: '5 mins' },
+      { value: '30', label: '30 mins' },
+      { value: 'custom', label: t.teamPlanning.breakCustom },
+    ],
+    [t.teamPlanning.breakCustom]
   );
 
   return (
@@ -604,6 +827,23 @@ export default function TeamPlanningPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm">
+          {canCreate ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              pill={false}
+              onClick={() => {
+                resetTemplateForm();
+                setTemplatesModalOpen(true);
+              }}
+              disabled={loading}
+            >
+              <LayoutTemplate className="w-4 h-4" aria-hidden="true" />
+              <span>{t.teamPlanning.templatesButton}</span>
+            </Button>
+          ) : null}
+
           {canCreate ? (
             <Button
               type="button"
@@ -642,7 +882,7 @@ export default function TeamPlanningPage() {
               size="md"
               pill={false}
               onClick={() => openCreateModal()}
-              disabled={loading || displayEmployees.length === 0}
+              disabled={loading}
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>{t.teamPlanning.newShiftButton}</span>
@@ -742,16 +982,112 @@ export default function TeamPlanningPage() {
                   <Typography variant="body-md">{t.auth.loadingSession}</Typography>
                 </td>
               </tr>
-            ) : displayEmployees.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="px-gutter-lg py-gutter-xl text-center">
-                  <Typography variant="body-md">
-                    {t.teamPlanning.emptyEmployees}
-                  </Typography>
-                </td>
-              </tr>
             ) : (
-              displayEmployees.map((emp) => {
+              <>
+                {/* Pinned Open Shifts Row */}
+                <tr className="border-b border-outline-variant align-top bg-primary/5">
+                  <td className="sticky left-0 z-10 bg-surface px-gutter-md py-3 shadow-[1px_0_0_0_var(--color-outline-variant)]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary/15 text-primary shrink-0">
+                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <Typography variant="label-md" as="span" className="truncate font-semibold text-primary">
+                        {t.teamPlanning.openShiftRowLabel}
+                      </Typography>
+                    </div>
+                  </td>
+
+                  {weekDays.map((day) => {
+                    const isPastDay = Boolean(todayLocalKey) && day.dateKey < todayLocalKey;
+                    const cellOpenShifts = openShiftsByDay.get(day.dateKey) ?? [];
+                    return (
+                      <td
+                        key={`open-${day.dateKey}`}
+                        className="p-1.5 border-l border-outline-variant min-w-[110px]"
+                      >
+                        <div className="flex flex-col gap-1.5">
+                          {cellOpenShifts.map((s) => (
+                            <div
+                              key={s.id}
+                              className={cn(
+                                'group rounded-[10px] p-2 text-left transition-colors border border-dashed',
+                                s.status === 'published'
+                                  ? 'bg-primary/15 text-on-surface border-primary'
+                                  : 'bg-surface text-on-surface border-outline'
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-label-sm tabular-nums font-semibold">
+                                  {getLocalTimeHHMM(s.start_at, tz)}–
+                                  {getLocalTimeHHMM(s.end_at, tz)}
+                                </span>
+                                <div className="flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
+                                  {canEdit && !isPastDay ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditModal(s)}
+                                      aria-label={t.teamPlanning.editModalTitle}
+                                      className="p-0.5 rounded hover:opacity-70 cursor-pointer"
+                                    >
+                                      <Pencil className="w-3 h-3" aria-hidden="true" />
+                                    </button>
+                                  ) : null}
+                                  {canDelete ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPendingDelete(s)}
+                                      aria-label={t.teamPlanning.deleteButton}
+                                      className="p-0.5 rounded text-error hover:opacity-70 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                    </button>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <div className="text-[11px] text-on-surface-variant truncate">
+                                {[s.position, s.label].filter(Boolean).join(' • ') ||
+                                  t.teamPlanning.openShiftBadge}
+                              </div>
+                              <div className="text-[10px] font-medium text-primary mt-0.5">
+                                {s.status === 'published'
+                                  ? t.teamPlanning.statusPublished
+                                  : t.teamPlanning.statusDraft}
+                              </div>
+                            </div>
+                          ))}
+
+                          {canCreate && !isPastDay ? (
+                            <button
+                              type="button"
+                              onClick={() => openCreateModal(null, day.dateKey)}
+                              aria-label={`${t.teamPlanning.openShiftRowLabel} — ${day.dateKey}`}
+                              className="w-full py-1.5 rounded-[8px] border border-dashed border-primary/50 text-primary hover:bg-primary/10 transition-colors flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    );
+                  })}
+
+                  <td className="sticky right-0 z-10 bg-surface px-gutter-md py-3 text-right font-semibold tabular-nums shadow-[-1px_0_0_0_var(--color-outline-variant)]">
+                    {formatHours(
+                      openShifts.reduce((acc, s) => acc + s.duration_minutes, 0)
+                    )}
+                  </td>
+                </tr>
+
+                {displayEmployees.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="px-gutter-lg py-gutter-xl text-center">
+                      <Typography variant="body-md">
+                        {t.teamPlanning.emptyEmployees}
+                      </Typography>
+                    </td>
+                  </tr>
+                ) : (
+                  displayEmployees.map((emp) => {
                 const empTotalMins = shifts
                   .filter((s) => s.user_id === emp.id)
                   .reduce((acc, s) => acc + s.duration_minutes, 0);
@@ -872,6 +1208,8 @@ export default function TeamPlanningPage() {
                   </tr>
                 );
               })
+                )}
+              </>
             )}
           </tbody>
         </table>
@@ -913,13 +1251,15 @@ export default function TeamPlanningPage() {
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar
-                          name={s.user?.name ?? `#${s.user_id}`}
+                          name={s.user?.name ?? t.teamPlanning.openShiftBadge}
                           size="sm"
                           tone="primary"
                         />
                         <div className="flex flex-col min-w-0">
                           <Typography variant="label-md" as="span" className="truncate">
-                            {s.user?.name ?? `#${s.user_id}`}
+                            {s.user_id === null
+                              ? t.teamPlanning.openShiftRowLabel
+                              : (s.user?.name ?? `#${s.user_id}`)}
                           </Typography>
                           <span className="text-body-sm text-on-surface-variant tabular-nums">
                             {getLocalTimeHHMM(s.start_at, tz)}–
@@ -1003,13 +1343,23 @@ export default function TeamPlanningPage() {
             </div>
 
             <form onSubmit={handleSaveShift} className="flex flex-col gap-gutter-md">
+              {!editingShift && templateOptions.length > 0 ? (
+                <SelectDropdown
+                  id="shift-template"
+                  label={t.teamPlanning.templateSelectLabel}
+                  placeholder={t.teamPlanning.templateSelectPlaceholder}
+                  options={templateOptions}
+                  value={selectedTemplateId}
+                  onChange={applyTemplate}
+                />
+              ) : null}
+
               <SelectDropdown
                 id="shift-employee"
                 label={t.teamPlanning.employeeLabel}
                 placeholder={t.teamPlanning.employeePlaceholder}
                 options={employeeOptions}
                 value={formUserId}
-                disabled={Boolean(editingShift)}
                 onChange={(val) => setFormUserId(val)}
               />
 
@@ -1055,37 +1405,52 @@ export default function TeamPlanningPage() {
                   onChange={(e) => setFormEnd(e.target.value)}
                   className="min-h-[46px] text-body-md bg-surface"
                 />
-                <FormField
+                <SelectDropdown
                   id="shift-break"
-                  type="number"
-                  min="0"
-                  max="480"
                   label={t.teamPlanning.breakLabel}
-                  pill={false}
-                  value={formBreak}
-                  onChange={(e) => setFormBreak(e.target.value)}
-                  className="min-h-[46px] text-body-md bg-surface"
+                  options={breakOptions}
+                  value={formBreakMode}
+                  onChange={(val) => {
+                    if (val === '0' || val === '5' || val === '30') {
+                      setFormBreakMode(val);
+                      setFormBreak(val);
+                    } else {
+                      setFormBreakMode('custom');
+                    }
+                  }}
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              {formBreakMode === 'custom' ? (
                 <FormField
+                  id="shift-break-custom"
+                  type="number"
+                  min="0"
+                  max="480"
+                  label={t.teamPlanning.breakCustomLabel}
+                  pill={false}
+                  value={formBreak}
+                  onChange={(e) => setFormBreak(e.target.value)}
+                  className="min-h-[46px] text-body-md bg-surface max-w-[200px]"
+                />
+              ) : null}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <SelectDropdown
                   id="shift-label"
                   label={t.teamPlanning.labelField}
                   placeholder={t.teamPlanning.labelPlaceholder}
-                  pill={false}
+                  options={labelOptions}
                   value={formLabel}
-                  onChange={(e) => setFormLabel(e.target.value)}
-                  className="min-h-[46px] text-body-md bg-surface"
+                  onChange={(val) => setFormLabel(val)}
                 />
-                <FormField
+                <SelectDropdown
                   id="shift-position"
                   label={t.teamPlanning.positionField}
                   placeholder={t.teamPlanning.positionPlaceholder}
-                  pill={false}
+                  options={positionOptions}
                   value={formPosition}
-                  onChange={(e) => setFormPosition(e.target.value)}
-                  className="min-h-[46px] text-body-md bg-surface"
+                  onChange={(val) => setFormPosition(val)}
                 />
               </div>
 
@@ -1123,7 +1488,205 @@ export default function TeamPlanningPage() {
         </div>
       ) : null}
 
+      {/* Shift Templates Modal */}
+      {templatesModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-secondary/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <Card className="w-full max-w-[600px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+            <div className="flex items-center justify-between gap-2">
+              <Typography variant="headline-sm" as="h2">
+                {t.teamPlanning.templatesModalTitle}
+              </Typography>
+              <button
+                type="button"
+                onClick={() => setTemplatesModalOpen(false)}
+                aria-label="Close"
+                className="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-surface-container cursor-pointer"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSaveTemplate}
+              className="flex flex-col gap-gutter-sm p-gutter-md rounded-[16px] border border-outline-variant bg-surface-container/40"
+            >
+              <FormField
+                id="tpl-name"
+                label={t.teamPlanning.templateNameLabel}
+                placeholder={t.teamPlanning.templateNamePlaceholder}
+                required
+                pill={false}
+                value={tplName}
+                onChange={(e) => setTplName(e.target.value)}
+                className="min-h-[42px] text-body-md bg-surface"
+              />
+
+              <div className="grid grid-cols-3 gap-gutter-sm">
+                <FormField
+                  id="tpl-start"
+                  type="time"
+                  label={t.teamPlanning.startTimeLabel}
+                  required
+                  pill={false}
+                  value={tplStart}
+                  onChange={(e) => setTplStart(e.target.value)}
+                  className="min-h-[42px] text-body-md bg-surface"
+                />
+                <FormField
+                  id="tpl-end"
+                  type="time"
+                  label={t.teamPlanning.endTimeLabel}
+                  required
+                  pill={false}
+                  value={tplEnd}
+                  onChange={(e) => setTplEnd(e.target.value)}
+                  className="min-h-[42px] text-body-md bg-surface"
+                />
+                <SelectDropdown
+                  id="tpl-break"
+                  label={t.teamPlanning.breakLabel}
+                  options={breakOptions}
+                  value={tplBreakMode}
+                  onChange={(val) => {
+                    if (val === '0' || val === '5' || val === '30') {
+                      setTplBreakMode(val);
+                      setTplBreak(val);
+                    } else {
+                      setTplBreakMode('custom');
+                    }
+                  }}
+                />
+              </div>
+
+              {tplBreakMode === 'custom' ? (
+                <FormField
+                  id="tpl-break-custom"
+                  type="number"
+                  min="0"
+                  max="480"
+                  label={t.teamPlanning.breakCustomLabel}
+                  pill={false}
+                  value={tplBreak}
+                  onChange={(e) => setTplBreak(e.target.value)}
+                  className="min-h-[42px] text-body-md bg-surface max-w-[180px]"
+                />
+              ) : null}
+
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <SelectDropdown
+                  id="tpl-label"
+                  label={t.teamPlanning.labelField}
+                  placeholder={t.teamPlanning.labelPlaceholder}
+                  options={labelOptions}
+                  value={tplLabel}
+                  onChange={setTplLabel}
+                />
+                <SelectDropdown
+                  id="tpl-position"
+                  label={t.teamPlanning.positionField}
+                  placeholder={t.teamPlanning.positionPlaceholder}
+                  options={positionOptions}
+                  value={tplPosition}
+                  onChange={setTplPosition}
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                {editingTemplate ? (
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    pill={false}
+                    onClick={resetTemplateForm}
+                  >
+                    {t.teamPlanning.cancelButton}
+                  </Button>
+                ) : null}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  pill={false}
+                  disabled={savingTpl}
+                >
+                  {savingTpl
+                    ? t.teamPlanning.savingButton
+                    : editingTemplate
+                      ? t.teamPlanning.templateSaveButton
+                      : t.teamPlanning.templateCreateButton}
+                </Button>
+              </div>
+            </form>
+
+            {templates.length === 0 ? (
+              <Typography variant="body-sm" className="text-center py-4">
+                {t.teamPlanning.templatesEmpty}
+              </Typography>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {templates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="flex items-center justify-between gap-3 p-3 rounded-[14px] border border-outline-variant bg-surface"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-label-md font-semibold text-on-surface truncate">
+                        {tpl.name}
+                      </div>
+                      <div className="text-body-sm text-on-surface-variant tabular-nums">
+                        {tpl.start_time}–{tpl.end_time}
+                        {` • ${tpl.break_minutes}m`}
+                        {tpl.position ? ` • ${tpl.position}` : ''}
+                        {tpl.label ? ` • ${tpl.label}` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {canEdit ? (
+                        <button
+                          type="button"
+                          onClick={() => startEditTemplate(tpl)}
+                          aria-label={t.teamPlanning.templateSaveButton}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-outline-variant hover:bg-surface-container cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                      {canDelete ? (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteTemplate(tpl)}
+                          aria-label={t.teamPlanning.deleteButton}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-outline-variant text-error hover:bg-error-container cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      ) : null}
+
       {/* Centralized Confirm Modals */}
+      <ConfirmModal
+        open={Boolean(pendingDeleteTemplate)}
+        title={t.teamPlanning.templateDeleteConfirmTitle}
+        description={`${t.teamPlanning.templateDeleteConfirmDesc} ${pendingDeleteTemplate?.name ?? ''}`}
+        confirmLabel={deletingTpl ? t.users.deletingButton : t.teamPlanning.deleteButton}
+        cancelLabel={t.teamPlanning.cancelButton}
+        loading={deletingTpl}
+        tone="danger"
+        onConfirm={confirmDeleteTemplate}
+        onCancel={() => setPendingDeleteTemplate(null)}
+      />
+
       <ConfirmModal
         open={Boolean(pendingDelete)}
         title={t.teamPlanning.confirmDeleteTitle}

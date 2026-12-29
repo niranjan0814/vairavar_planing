@@ -118,6 +118,7 @@ export interface AuthUser {
   email: string;
   phone: string | null;
   contract_hours: number | null;
+  hourly_rate?: number | null;
   is_active: boolean;
   has_kiosk_pin?: boolean;
   locale: 'fr' | 'en';
@@ -218,7 +219,7 @@ export const authApi = {
 export interface ShiftRecord {
   id: number;
   shop_id: number;
-  user_id: number;
+  user_id: number | null;
   label: string | null;
   position: string | null;
   start_at: string;
@@ -228,10 +229,34 @@ export interface ShiftRecord {
   status: 'draft' | 'published';
   notes: string | null;
   has_time_entries?: boolean;
+  has_conflict?: boolean;
   user?: {
     id: number;
     name: string;
-  };
+  } | null;
+}
+
+export interface ShiftTemplateRecord {
+  id: number;
+  shop_id: number;
+  name: string;
+  start_time: string;
+  end_time: string;
+  break_minutes: number;
+  label: string | null;
+  position: string | null;
+  notes: string | null;
+}
+
+export interface CreateShiftTemplatePayload {
+  shop_id?: number;
+  name: string;
+  start_time: string;
+  end_time: string;
+  break_minutes?: number;
+  label?: string | null;
+  position?: string | null;
+  notes?: string | null;
 }
 
 export interface ShiftWarning {
@@ -256,7 +281,7 @@ export interface ShiftMutationResponse {
 
 export interface CreateShiftPayload {
   shop_id?: number;
-  user_id: number;
+  user_id: number | null;
   label?: string;
   position?: string;
   start_at: string;
@@ -267,6 +292,7 @@ export interface CreateShiftPayload {
 }
 
 export interface UpdateShiftPayload {
+  user_id?: number | null;
   label?: string;
   position?: string;
   start_at?: string;
@@ -294,16 +320,29 @@ export const shiftsApi = {
       week ? `/api/shifts/my?week=${encodeURIComponent(week)}` : '/api/shifts/my'
     ),
 
+  open: (week?: string) =>
+    apiRequest<{ timezone: string; data: ShiftRecord[] }>(
+      week ? `/api/shifts/open?week=${encodeURIComponent(week)}` : '/api/shifts/open'
+    ),
+
+  claim: (id: number) =>
+    apiRequest<ShiftMutationResponse>(`/api/shifts/${id}/claim`, {
+      method: 'POST',
+      withCsrf: true,
+    }),
+
   list: (params?: {
     shop_id?: number;
     week?: string;
     user_id?: number;
+    open_only?: boolean;
     status?: 'draft' | 'published';
   }) => {
     const query = new URLSearchParams();
     if (params?.shop_id) query.set('shop_id', String(params.shop_id));
     if (params?.week) query.set('week', params.week);
     if (params?.user_id) query.set('user_id', String(params.user_id));
+    if (params?.open_only) query.set('open_only', '1');
     if (params?.status) query.set('status', params.status);
     const qs = query.toString();
     return apiRequest<{ data: ShiftRecord[] }>(qs ? `/api/shifts?${qs}` : '/api/shifts');
@@ -344,6 +383,35 @@ export const shiftsApi = {
       method: 'POST',
       withCsrf: true,
       body: payload,
+    }),
+};
+
+export const shiftTemplatesApi = {
+  list: (shopId?: number) =>
+    apiRequest<{ data: ShiftTemplateRecord[] }>(
+      shopId
+        ? `/api/shift-templates?shop_id=${encodeURIComponent(String(shopId))}`
+        : '/api/shift-templates'
+    ),
+
+  create: (payload: CreateShiftTemplatePayload) =>
+    apiRequest<{ data: ShiftTemplateRecord }>('/api/shift-templates', {
+      method: 'POST',
+      withCsrf: true,
+      body: payload,
+    }),
+
+  update: (id: number, payload: Partial<CreateShiftTemplatePayload>) =>
+    apiRequest<{ data: ShiftTemplateRecord }>(`/api/shift-templates/${id}`, {
+      method: 'PUT',
+      withCsrf: true,
+      body: payload,
+    }),
+
+  remove: (id: number) =>
+    apiRequest<{ message: string }>(`/api/shift-templates/${id}`, {
+      method: 'DELETE',
+      withCsrf: true,
     }),
 };
 
@@ -424,6 +492,7 @@ export interface TimeEntryRecord {
   clock_method?: 'qr' | 'kiosk';
   auto_closed?: boolean;
   has_clock_in_photo?: boolean;
+  has_clock_in_signature?: boolean;
   has_clock_out_photo?: boolean;
   has_signature?: boolean;
   user?: {
@@ -541,7 +610,7 @@ export const timeEntriesApi = {
 
   mediaUrl: (
     id: number,
-    type: 'clock_in_photo' | 'clock_out_photo' | 'signature'
+    type: 'clock_in_photo' | 'clock_in_signature' | 'clock_out_photo' | 'signature'
   ) => `${getApiBase()}/api/time-entries/${id}/media/${type}`,
 
   bulkApprove: (payload: { shop_id?: number; month: string; user_id?: number }) =>
@@ -573,13 +642,46 @@ export interface KioskRosterItem {
     break_minutes?: number;
   } | null;
   completed: boolean;
+  can_clock_in?: boolean;
+  opens_at?: string;
 }
 
 export interface KioskRosterResponse {
-  shop: { id: number; name: string; timezone: string };
+  shop: {
+    id: number;
+    name: string;
+    timezone: string;
+    clock_in_grace_minutes?: number;
+  };
   date: string;
   roster: KioskRosterItem[];
 }
+
+export interface ShopSettingsResponse {
+  shop: {
+    id: number;
+    name: string;
+    timezone: string;
+    clock_in_grace_minutes: number;
+  };
+  message?: string;
+}
+
+export const settingsApi = {
+  get: (shopId?: number) =>
+    apiRequest<ShopSettingsResponse>(
+      shopId
+        ? `/api/settings?shop_id=${encodeURIComponent(String(shopId))}`
+        : '/api/settings'
+    ),
+
+  update: (payload: { shop_id?: number; clock_in_grace_minutes: number }) =>
+    apiRequest<ShopSettingsResponse>('/api/settings', {
+      method: 'PUT',
+      withCsrf: true,
+      body: payload,
+    }),
+};
 
 export const kioskApi = {
   roster: (shopId?: number) =>
@@ -752,6 +854,7 @@ export interface CreateUserPayload {
   role_id: number;
   shop_id?: number | null;
   contract_hours?: number | null;
+  hourly_rate?: number | null;
   is_active?: boolean;
   kiosk_pin?: string;
 }
@@ -791,4 +894,189 @@ export const usersApi = {
       method: 'DELETE',
       withCsrf: true,
     }),
+};
+
+export interface AuditLogRecord {
+  id: number;
+  shop_id: number | null;
+  shop: { id: number; name: string; timezone: string } | null;
+  user_id: number | null;
+  user: { id: number; name: string; email: string } | null;
+  entity_type: string;
+  entity_id: number | null;
+  action: string;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export interface AuditLogsResponse {
+  data: AuditLogRecord[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+  facets: {
+    entity_types: string[];
+    actions: string[];
+  };
+}
+
+export const auditLogsApi = {
+  list: (params?: {
+    shop_id?: number;
+    entity_type?: string;
+    action?: string;
+    date_from?: string;
+    date_to?: string;
+    page?: number;
+    per_page?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.shop_id) query.set('shop_id', String(params.shop_id));
+    if (params?.entity_type) query.set('entity_type', params.entity_type);
+    if (params?.action) query.set('action', params.action);
+    if (params?.date_from) query.set('date_from', params.date_from);
+    if (params?.date_to) query.set('date_to', params.date_to);
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.per_page) query.set('per_page', String(params.per_page));
+    const qs = query.toString();
+    return apiRequest<AuditLogsResponse>(qs ? `/api/audit-logs?${qs}` : '/api/audit-logs');
+  },
+};
+
+export interface LaborCostDayRow {
+  date: string;
+  revenue: number;
+  has_sale: boolean;
+  notes: string | null;
+  worked_minutes: number;
+  actual_cost: number;
+  scheduled_minutes: number;
+  scheduled_cost: number;
+  ratio_percent: number | null;
+  missing_rate_count: number;
+}
+
+export interface LaborCostResponse {
+  shop: {
+    id: number;
+    name: string;
+    timezone: string;
+  };
+  month: string;
+  status: 'all_completed' | 'approved';
+  summary: {
+    total_revenue: number;
+    total_actual_cost: number;
+    total_scheduled_cost: number;
+    overall_ratio_percent: number | null;
+    total_worked_minutes: number;
+    total_scheduled_minutes: number;
+    missing_rate_users: string[];
+  };
+  days: LaborCostDayRow[];
+}
+
+export const laborCostApi = {
+  get: (params?: { shop_id?: number; month?: string; status?: 'all_completed' | 'approved' }) => {
+    const query = new URLSearchParams();
+    if (params?.shop_id) query.set('shop_id', String(params.shop_id));
+    if (params?.month) query.set('month', params.month);
+    if (params?.status) query.set('status', params.status);
+    const qs = query.toString();
+    return apiRequest<LaborCostResponse>(
+      qs ? `/api/reports/labor-cost?${qs}` : '/api/reports/labor-cost'
+    );
+  },
+
+  upsertSale: (payload: {
+    shop_id?: number;
+    sale_date: string;
+    revenue: number;
+    notes?: string | null;
+  }) =>
+    apiRequest<{
+      data: {
+        id: number;
+        shop_id: number;
+        sale_date: string;
+        revenue: number;
+        notes: string | null;
+      };
+    }>('/api/reports/labor-cost/sales', {
+      method: 'PUT',
+      withCsrf: true,
+      body: payload,
+    }),
+};
+
+export async function downloadFile(path: string, fallbackFilename: string): Promise<void> {
+  const response = await fetch(`${getApiBase()}${path}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { Accept: '*/*' },
+  });
+
+  if (!response.ok) {
+    const errData = (await response.json().catch(() => ({}))) as { message?: string };
+    throw new ApiError(
+      errData.message || 'Download failed.',
+      response.status,
+      errData
+    );
+  }
+
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = match?.[1] || fallbackFilename;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export const backupApi = {
+  downloadDatabase: () =>
+    downloadFile('/api/admin/backup/database', 'bw-burger-backup.sql'),
+
+  exportCsv: (
+    type: 'planning' | 'time_entries' | 'labor_cost' | 'audit_logs',
+    params?: {
+      shop_id?: number;
+      user_id?: number;
+      week?: string;
+      month?: string;
+      status?: string;
+      columns?: string[];
+      entity_type?: string;
+      action?: string;
+    }
+  ) => {
+    const query = new URLSearchParams();
+    if (params?.shop_id) query.set('shop_id', String(params.shop_id));
+    if (params?.user_id) query.set('user_id', String(params.user_id));
+    if (params?.week) query.set('week', params.week);
+    if (params?.month) query.set('month', params.month);
+    if (params?.status) query.set('status', params.status);
+    if (params?.columns && params.columns.length > 0) {
+      query.set('columns', params.columns.join(','));
+    }
+    if (params?.entity_type) query.set('entity_type', params.entity_type);
+    if (params?.action) query.set('action', params.action);
+    const qs = query.toString();
+    return downloadFile(
+      qs ? `/api/exports/${type}?${qs}` : `/api/exports/${type}`,
+      `bw-burger-${type}.csv`
+    );
+  },
 };

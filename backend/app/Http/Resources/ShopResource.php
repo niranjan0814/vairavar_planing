@@ -32,6 +32,7 @@ class ShopResource extends JsonResource
             'max_weekly_hours' => $this->max_weekly_hours,
             'max_weekly_days' => $this->max_weekly_days,
             'qr_rotation_seconds' => $this->qr_rotation_seconds,
+            'clock_in_grace_minutes' => (int) ($this->clock_in_grace_minutes ?? 30),
             'is_active' => $this->is_active,
             'staff_count' => $staffCount,
             'manager' => $manager ? [

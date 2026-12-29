@@ -32,13 +32,16 @@ class KioskController extends Controller
         }
 
         $tz = $shop->timezone ?: 'Europe/Paris';
+        $graceMinutes = (int) ($shop->clock_in_grace_minutes ?? 30);
         $nowLocal = CarbonImmutable::now($tz);
+        $nowUtc = $nowLocal->utc();
         $todayStartUtc = $nowLocal->startOfDay()->utc();
         $todayEndUtc = $nowLocal->endOfDay()->utc();
 
         $todayShifts = Shift::query()
             ->with('user.role.permissions')
             ->where('shop_id', $shop->id)
+            ->whereNotNull('user_id')
             ->where('status', 'published')
             ->where('start_at', '<=', $todayEndUtc)
             ->where('end_at', '>=', $todayStartUtc)
@@ -74,6 +77,11 @@ class KioskController extends Controller
 
             $open = $openEntries->get($u->id);
             $isActiveForThisShift = $open && (! $open->shift_id || (int) $open->shift_id === (int) $shift->id);
+            $opensAtUtc = $shift->start_at->toImmutable()->subMinutes($graceMinutes)->utc();
+            $endUtc = $shift->end_at->toImmutable()->utc();
+            $canClockIn = ! $isActiveForThisShift
+                && $nowUtc->greaterThanOrEqualTo($opensAtUtc)
+                && $nowUtc->lessThan($endUtc);
             $seenUsers[$u->id] = true;
 
             $roster[] = [
@@ -99,6 +107,8 @@ class KioskController extends Controller
                     'break_minutes' => (int) $open->break_minutes,
                 ] : null,
                 'completed' => ! $isActiveForThisShift && $completedTodayShiftIds->has($shift->id),
+                'can_clock_in' => $canClockIn,
+                'opens_at' => $opensAtUtc->toISOString(),
             ];
         }
 
@@ -142,6 +152,7 @@ class KioskController extends Controller
                 'id' => $shop->id,
                 'name' => $shop->name,
                 'timezone' => $tz,
+                'clock_in_grace_minutes' => $graceMinutes,
             ],
             'date' => $nowLocal->toDateString(),
             'roster' => $roster,
@@ -293,8 +304,8 @@ class KioskController extends Controller
                 return ['error' => 'Cannot clock in while this restaurant is suspended.'];
             }
 
-            // Pick nearest published shift (window: 30 min before start until shift end)
-            $earlyAllowanceMinutes = 30;
+            // Pick nearest published shift (window: shop grace period before start until shift end)
+            $earlyAllowanceMinutes = (int) ($shop->clock_in_grace_minutes ?? 30);
             $candidates = Shift::query()
                 ->where('shop_id', $shop->id)
                 ->where('user_id', $targetUser->id)
@@ -325,7 +336,7 @@ class KioskController extends Controller
                         ->format('H:i');
 
                     return [
-                        'error' => "Too early to clock in. Allowed from {$allowedFrom} (30 min before shift).",
+                        'error' => "Too early to clock in. Allowed from {$allowedFrom} ({$earlyAllowanceMinutes} min before shift).",
                     ];
                 }
 
@@ -339,6 +350,7 @@ class KioskController extends Controller
                 'clock_in_at' => $now,
                 'status' => 'pending',
                 'clock_in_photo_path' => $photoPath,
+                'clock_in_signature_path' => $signaturePath,
                 'clock_method' => 'kiosk',
             ]);
 
@@ -353,6 +365,7 @@ class KioskController extends Controller
                     'clock_in_at' => $now->toISOString(),
                     'shift_id' => $matchingShift->id,
                     'has_photo' => (bool) $photoPath,
+                    'has_signature' => (bool) $signaturePath,
                 ],
                 'ip_address' => $request->ip(),
             ]);

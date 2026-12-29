@@ -23,6 +23,7 @@ class TimeEntry extends Model
         'approved_at',
         'notes',
         'clock_in_photo_path',
+        'clock_in_signature_path',
         'clock_out_photo_path',
         'clock_out_signature_path',
         'clock_method',

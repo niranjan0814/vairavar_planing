@@ -27,6 +27,7 @@ use Laravel\Sanctum\HasApiTokens;
     'password_changed_at',
     'last_login_at',
     'contract_hours',
+    'hourly_rate',
     'is_active',
     'locale',
 ])]
@@ -50,6 +51,7 @@ class User extends Authenticatable
             'password_changed_at' => 'datetime',
             'last_login_at' => 'datetime',
             'contract_hours' => 'decimal:2',
+            'hourly_rate' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

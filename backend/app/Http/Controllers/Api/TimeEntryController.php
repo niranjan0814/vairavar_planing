@@ -132,13 +132,16 @@ class TimeEntryController extends Controller
         }
 
         $validated = $request->validate([
+            'clock_in_at' => ['sometimes', 'date'],
             'clock_out_at' => ['nullable', 'date'],
             'break_minutes' => ['sometimes', 'integer', 'min:0', 'max:480'],
             'notes' => ['required', 'string', 'min:3', 'max:1000'],
         ]);
 
-        // Arrival time (clock_in_at) is permanently read-only for audit integrity
-        $clockIn = $timeEntry->clock_in_at->toImmutable();
+        // Editable only by users with time_entries.edit; original -> new values are always audited
+        $clockIn = isset($validated['clock_in_at'])
+            ? CarbonImmutable::parse($validated['clock_in_at'])->utc()
+            : $timeEntry->clock_in_at->toImmutable();
 
         $clockOut = array_key_exists('clock_out_at', $validated)
             ? ($validated['clock_out_at'] ? CarbonImmutable::parse($validated['clock_out_at'])->utc() : null)
@@ -163,9 +166,10 @@ class TimeEntryController extends Controller
             }
         }
 
-        $oldValues = $timeEntry->only(['clock_out_at', 'break_minutes', 'notes']);
+        $oldValues = $timeEntry->only(['clock_in_at', 'clock_out_at', 'break_minutes', 'notes']);
 
         $timeEntry->fill([
+            'clock_in_at' => $clockIn,
             'clock_out_at' => $clockOut,
             'break_minutes' => $breakMinutes,
             'notes' => trim($validated['notes']),
@@ -178,7 +182,7 @@ class TimeEntryController extends Controller
             'entity_id' => $timeEntry->id,
             'action' => 'updated',
             'old_values' => $oldValues,
-            'new_values' => $timeEntry->only(['clock_out_at', 'break_minutes', 'notes']),
+            'new_values' => $timeEntry->only(['clock_in_at', 'clock_out_at', 'break_minutes', 'notes']),
             'ip_address' => $request->ip(),
         ]);
 
@@ -202,6 +206,7 @@ class TimeEntryController extends Controller
 
         $path = match ($type) {
             'clock_in_photo' => $timeEntry->clock_in_photo_path,
+            'clock_in_signature' => $timeEntry->clock_in_signature_path,
             'clock_out_photo' => $timeEntry->clock_out_photo_path,
             'signature' => $timeEntry->clock_out_signature_path,
             default => null,
@@ -473,10 +478,10 @@ class TimeEntryController extends Controller
                 ];
             }
 
-            // Pick the nearest eligible published shift (window: 30 min before start until shift end)
+            // Pick the nearest eligible published shift (window: shop grace period before start until shift end)
             $tz = $shop->timezone ?: 'Europe/Paris';
             $nowUtc = CarbonImmutable::instance($now)->utc();
-            $earlyAllowanceMinutes = 30;
+            $earlyAllowanceMinutes = (int) ($shop->clock_in_grace_minutes ?? 30);
 
             $candidates = Shift::query()
                 ->where('shop_id', $shop->id)
@@ -508,7 +513,7 @@ class TimeEntryController extends Controller
                         ->format('H:i');
 
                     return [
-                        'error' => "Too early to clock in. You can clock in from {$allowedFrom} (30 min before your shift).",
+                        'error' => "Too early to clock in. You can clock in from {$allowedFrom} ({$earlyAllowanceMinutes} min before your shift).",
                     ];
                 }
 

@@ -8,6 +8,7 @@ import {
   CheckCheck,
   ChevronLeft,
   ChevronRight,
+  Download,
   Lock,
   Pencil,
   RefreshCw,
@@ -29,6 +30,7 @@ import { useI18n } from '@/i18n';
 import {
   ApiError,
   authApi,
+  backupApi,
   shopsApi,
   timeEntriesApi,
   usersApi,
@@ -104,6 +106,39 @@ function localDateTimeToUtcIso(dateStr: string, timeStr: string, tz: string): st
   return new Date(guess.getTime() - (asUtc - guess.getTime())).toISOString();
 }
 
+const EXPORT_COLUMNS_STORAGE_KEY = 'bw_time_entries_export_cols';
+
+const EXPORT_COLUMN_DEFS: Array<{ key: string; label: string }> = [
+  { key: 'date', label: 'Date' },
+  { key: 'employee', label: 'Employee' },
+  { key: 'email', label: 'Email' },
+  { key: 'shift', label: 'Shift (Label / Position)' },
+  { key: 'planned_time', label: 'Planned Time' },
+  { key: 'clock_in', label: 'Clock In' },
+  { key: 'clock_out', label: 'Clock Out' },
+  { key: 'break_minutes', label: 'Break (min)' },
+  { key: 'net_minutes', label: 'Net (min)' },
+  { key: 'net_hours', label: 'Net (h)' },
+  { key: 'method', label: 'Method' },
+  { key: 'status', label: 'Status' },
+  { key: 'auto_closed', label: 'Auto Closed' },
+  { key: 'notes', label: 'Notes' },
+];
+
+const DEFAULT_EXPORT_COLUMNS = [
+  'date',
+  'employee',
+  'email',
+  'clock_in',
+  'clock_out',
+  'break_minutes',
+  'net_minutes',
+  'method',
+  'status',
+  'auto_closed',
+  'notes',
+];
+
 export default function TimeEntriesPage() {
   const router = useRouter();
   const { locale, setLocale, t } = useI18n();
@@ -141,6 +176,73 @@ export default function TimeEntriesPage() {
   // Bulk approve confirm modal
   const [confirmBulkOpen, setConfirmBulkOpen] = React.useState(false);
   const [bulkApproving, setBulkApproving] = React.useState(false);
+
+  // Export CSV modal
+  const [exportOpen, setExportOpen] = React.useState(false);
+  const [exportStatus, setExportStatus] = React.useState('');
+  const [exportColumns, setExportColumns] = React.useState<string[]>(DEFAULT_EXPORT_COLUMNS);
+  const [exporting, setExporting] = React.useState(false);
+
+  const canExport = hasPermission(user, 'reports.export');
+
+  function openExportModal() {
+    setExportStatus(statusFilter);
+    try {
+      const saved = window.localStorage.getItem(EXPORT_COLUMNS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as string[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setExportColumns(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setExportOpen(true);
+  }
+
+  function toggleExportColumn(key: string) {
+    setExportColumns((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  }
+
+  async function handleDownloadExport() {
+    if (exportColumns.length === 0) {
+      toast.error(t.timeEntries.exportMinColumnError);
+      return;
+    }
+    setExporting(true);
+    try {
+      try {
+        window.localStorage.setItem(
+          EXPORT_COLUMNS_STORAGE_KEY,
+          JSON.stringify(exportColumns)
+        );
+      } catch {
+        // ignore storage errors
+      }
+      await backupApi.exportCsv('time_entries', {
+        shop_id: selectedShopId ? Number(selectedShopId) : undefined,
+        user_id: employeeFilter ? Number(employeeFilter) : undefined,
+        month: month || undefined,
+        status: exportStatus || undefined,
+        columns: EXPORT_COLUMN_DEFS.map((c) => c.key).filter((k) =>
+          exportColumns.includes(k)
+        ),
+      });
+      toast.success(t.settings.downloadSuccess);
+      setExportOpen(false);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError && err.status < 500
+          ? err.message
+          : t.auth.serverError
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const loadEntries = React.useCallback(
     async (
@@ -276,6 +378,7 @@ export default function TimeEntriesPage() {
       return;
     }
 
+    const clockInIso = localDateTimeToUtcIso(editDate, editInTime, tz);
     let clockOutIso: string | null = null;
     if (editOutTime) {
       let outDate = editDate;
@@ -290,6 +393,7 @@ export default function TimeEntriesPage() {
     setSavingEdit(true);
     try {
       await timeEntriesApi.update(editingEntry.id, {
+        clock_in_at: clockInIso,
         clock_out_at: clockOutIso,
         break_minutes: Math.max(0, Number(editBreak) || 0),
         notes: editNotes.trim(),
@@ -441,6 +545,20 @@ export default function TimeEntriesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm self-start sm:self-auto">
+          {canExport ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              pill={false}
+              disabled={loading}
+              onClick={openExportModal}
+            >
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>{t.timeEntries.exportButton}</span>
+            </Button>
+          ) : null}
+
           {canApprove ? (
             <Button
               type="button"
@@ -750,6 +868,7 @@ export default function TimeEntriesPage() {
                     <td className="px-gutter-lg py-gutter-md text-right">
                       <div className="inline-flex items-center gap-1.5">
                         {entry.has_clock_in_photo ||
+                        entry.has_clock_in_signature ||
                         entry.has_clock_out_photo ||
                         entry.has_signature ? (
                           <Button
@@ -849,19 +968,26 @@ export default function TimeEntriesPage() {
               <div className="rounded-[14px] bg-surface-container px-4 py-3 flex items-center justify-between gap-2 text-body-sm">
                 <div className="flex flex-col">
                   <span className="text-on-surface-variant">
-                    {t.timeEntries.dateLabel} • {t.timeEntries.clockInLabel}
+                    {t.timeEntries.dateLabel}
                   </span>
                   <span className="text-label-md text-on-surface tabular-nums">
-                    {editDate} • {editInTime}
+                    {editDate}
                   </span>
                 </div>
                 <Lock className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
               </div>
-              <p className="text-body-sm text-on-surface-variant -mt-2">
-                {t.timeEntries.readOnlyStartHint}
-              </p>
 
-              <div className="grid grid-cols-2 gap-gutter-sm">
+              <div className="grid grid-cols-3 gap-gutter-sm">
+                <FormField
+                  id="entry-in"
+                  type="time"
+                  label={t.timeEntries.clockInLabel}
+                  required
+                  pill={false}
+                  value={editInTime}
+                  onChange={(e) => setEditInTime(e.target.value)}
+                  className="min-h-[46px] text-body-md bg-surface"
+                />
                 <FormField
                   id="entry-out"
                   type="time"
@@ -883,6 +1009,10 @@ export default function TimeEntriesPage() {
                   className="min-h-[46px] text-body-md bg-surface"
                 />
               </div>
+
+              <p className="text-body-sm text-on-surface-variant -mt-2">
+                {t.timeEntries.readOnlyStartHint}
+              </p>
 
               <FormField
                 id="entry-notes"
@@ -972,19 +1102,35 @@ export default function TimeEntriesPage() {
               ) : null}
             </div>
 
-            {proofEntry.has_signature ? (
-              <div className="flex flex-col gap-1.5">
-                <Typography variant="label-md" as="span">
-                  {t.timeEntries.signatureProofLabel}
-                </Typography>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={timeEntriesApi.mediaUrl(proofEntry.id, 'signature')}
-                  alt={t.timeEntries.signatureProofLabel}
-                  className="w-full h-[140px] object-contain rounded-[14px] border border-outline-variant bg-surface-container p-2"
-                />
-              </div>
-            ) : null}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              {proofEntry.has_clock_in_signature ? (
+                <div className="flex flex-col gap-1.5">
+                  <Typography variant="label-md" as="span">
+                    {t.timeEntries.clockInSignatureProofLabel}
+                  </Typography>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={timeEntriesApi.mediaUrl(proofEntry.id, 'clock_in_signature')}
+                    alt={t.timeEntries.clockInSignatureProofLabel}
+                    className="w-full h-[140px] object-contain rounded-[14px] border border-outline-variant bg-surface-container p-2"
+                  />
+                </div>
+              ) : null}
+
+              {proofEntry.has_signature ? (
+                <div className="flex flex-col gap-1.5">
+                  <Typography variant="label-md" as="span">
+                    {t.timeEntries.signatureProofLabel}
+                  </Typography>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={timeEntriesApi.mediaUrl(proofEntry.id, 'signature')}
+                    alt={t.timeEntries.signatureProofLabel}
+                    className="w-full h-[140px] object-contain rounded-[14px] border border-outline-variant bg-surface-container p-2"
+                  />
+                </div>
+              ) : null}
+            </div>
           </Card>
         </div>
       ) : null}
@@ -1000,6 +1146,115 @@ export default function TimeEntriesPage() {
         onConfirm={confirmReject}
         onCancel={() => setPendingReject(null)}
       />
+
+      {/* Dynamic Export CSV Modal */}
+      {exportOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-secondary/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <Card className="w-full max-w-[520px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+            <div className="flex items-center justify-between gap-2">
+              <Typography variant="headline-sm" as="h2">
+                {t.timeEntries.exportModalTitle}
+              </Typography>
+              <button
+                type="button"
+                onClick={() => setExportOpen(false)}
+                aria-label={t.timeEntries.cancelButton}
+                className="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-surface-container cursor-pointer"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <SelectDropdown
+              id="export-status-filter"
+              label={t.timeEntries.exportStatusLabel}
+              options={statusOptions}
+              value={exportStatus}
+              onChange={(val) => setExportStatus(val)}
+            />
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-label-md font-medium text-on-surface">
+                  {t.timeEntries.exportColumnsLabel} ({exportColumns.length})
+                </span>
+                <div className="flex items-center gap-3 text-body-sm">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExportColumns(EXPORT_COLUMN_DEFS.map((c) => c.key))
+                    }
+                    className="text-primary hover:underline cursor-pointer"
+                  >
+                    {t.timeEntries.exportSelectAll}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExportColumns(DEFAULT_EXPORT_COLUMNS)}
+                    className="text-on-surface-variant hover:underline cursor-pointer"
+                  >
+                    {t.timeEntries.exportReset}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {EXPORT_COLUMN_DEFS.map((col) => {
+                  const checked = exportColumns.includes(col.key);
+                  return (
+                    <label
+                      key={col.key}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-[12px] border text-body-sm cursor-pointer transition-colors ${
+                        checked
+                          ? 'border-primary bg-primary/10 text-on-surface font-medium'
+                          : 'border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-container'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleExportColumn(col.key)}
+                        className="accent-primary w-4 h-4 shrink-0"
+                      />
+                      <span className="truncate">{col.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-gutter-sm pt-2">
+              <Button
+                type="button"
+                variant="tertiary"
+                pill={false}
+                onClick={() => setExportOpen(false)}
+              >
+                {t.timeEntries.cancelButton}
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                pill={false}
+                disabled={exporting || exportColumns.length === 0}
+                onClick={handleDownloadExport}
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {exporting
+                    ? t.settings.downloadingLabel
+                    : t.timeEntries.exportDownloadButton}
+                </span>
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
 
       <ConfirmModal
         open={confirmBulkOpen}

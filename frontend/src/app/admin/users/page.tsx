@@ -53,6 +53,7 @@ export default function AdminUsersPage() {
   const [roleId, setRoleId] = React.useState('');
   const [shopId, setShopId] = React.useState('');
   const [contractHours, setContractHours] = React.useState('');
+  const [hourlyRate, setHourlyRate] = React.useState('');
   const [kioskPin, setKioskPin] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   const [togglingId, setTogglingId] = React.useState<number | null>(null);
@@ -222,6 +223,7 @@ export default function AdminUsersPage() {
     setRoleId(defaultRole ? String(defaultRole.id) : '');
     setShopId(shops[0] ? String(shops[0].id) : '');
     setContractHours('');
+    setHourlyRate('');
     setKioskPin('');
     setFeedback(null);
     setShowForm(true);
@@ -236,6 +238,11 @@ export default function AdminUsersPage() {
     setShopId(target.shop ? String(target.shop.id) : '');
     setContractHours(
       target.contract_hours !== null ? String(target.contract_hours) : ''
+    );
+    setHourlyRate(
+      target.hourly_rate !== null && target.hourly_rate !== undefined
+        ? String(target.hourly_rate)
+        : ''
     );
     setKioskPin('');
     setFeedback(null);
@@ -265,6 +272,7 @@ export default function AdminUsersPage() {
         role_id: Number(roleId),
         shop_id: requiresShop ? Number(shopId) : null,
         contract_hours: contractHours.trim() ? Number(contractHours) : null,
+        hourly_rate: hourlyRate.trim() ? Number(hourlyRate) : null,
         ...(kioskPin.trim() ? { kiosk_pin: kioskPin.trim() } : {}),
       };
 
@@ -447,6 +455,20 @@ export default function AdminUsersPage() {
                 pill={false}
                 value={contractHours}
                 onChange={(e) => setContractHours(e.target.value)}
+                className="min-h-[46px] text-body-md bg-surface"
+              />
+
+              <FormField
+                id="user-hourly-rate"
+                type="number"
+                step="0.01"
+                min="0"
+                max="500"
+                label={t.users.hourlyRateLabel}
+                placeholder="14.50"
+                pill={false}
+                value={hourlyRate}
+                onChange={(e) => setHourlyRate(e.target.value)}
                 className="min-h-[46px] text-body-md bg-surface"
               />
 

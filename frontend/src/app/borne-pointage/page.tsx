@@ -64,6 +64,7 @@ export default function BornePointagePage() {
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
   const [clockText, setClockText] = React.useState('');
+  const [nowMs, setNowMs] = React.useState<number | null>(null);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [kioskNotice, setKioskNotice] = React.useState<{
@@ -150,17 +151,19 @@ export default function BornePointagePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Live clock display
+  // Live clock display + grace-period live unlock ticker
   React.useEffect(() => {
     const tz = rosterData?.shop.timezone || 'Europe/Paris';
     const updateClock = () => {
+      const now = new Date();
+      setNowMs(now.getTime());
       setClockText(
         new Intl.DateTimeFormat('fr-FR', {
           timeZone: tz,
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
-        }).format(new Date())
+        }).format(now)
       );
     };
     updateClock();
@@ -298,14 +301,13 @@ export default function BornePointagePage() {
 
   async function handleSwipeComplete() {
     if (!selectedRow) return;
-    const isClockOut = Boolean(selectedRow.active_entry);
 
     if (selectedRow.user.has_kiosk_pin && pinDigits.length < 4) {
       toast.error(t.kiosk.pinRequiredError);
       return;
     }
 
-    if (isClockOut && !signatureData) {
+    if (!signatureData) {
       toast.error(t.kiosk.signatureRequiredError);
       return;
     }
@@ -323,7 +325,7 @@ export default function BornePointagePage() {
         user_id: selectedRow.user.id,
         pin: selectedRow.user.has_kiosk_pin ? pinDigits : undefined,
         photo_base64: photoBase64,
-        signature_base64: isClockOut ? signatureData : null,
+        signature_base64: signatureData,
       });
 
       const msg =
@@ -357,6 +359,21 @@ export default function BornePointagePage() {
   const isSuperAdmin = user?.role.name === 'super_admin';
   const tz = rosterData?.shop.timezone || 'Europe/Paris';
   const roster = rosterData?.roster ?? [];
+
+  // Only show shifts that are:
+  // 1) Currently clocked in (active_entry !== null — always visible for break / clock-out)
+  // 2) Within the active clock-in window: opens_at <= now < shift.end_at (and not completed)
+  // Shifts before their grace period OR already ended are completely hidden.
+  const visibleRoster = roster.filter((row) => {
+    if (row.active_entry) return true;
+    if (row.completed) return false;
+    const opensAtMs = row.opens_at ? new Date(row.opens_at).getTime() : null;
+    const shiftEndMs = row.shift ? new Date(row.shift.end_at).getTime() : null;
+    if (nowMs !== null && opensAtMs !== null && shiftEndMs !== null) {
+      return nowMs >= opensAtMs && nowMs < shiftEndMs;
+    }
+    return row.can_clock_in === true;
+  });
 
   const shopOptions = React.useMemo(
     () =>
@@ -490,13 +507,13 @@ export default function BornePointagePage() {
           <Typography variant="body-md" className="text-center py-gutter-lg">
             {t.auth.loadingSession}
           </Typography>
-        ) : roster.length === 0 ? (
+        ) : visibleRoster.length === 0 ? (
           <Typography variant="body-md" className="text-center py-gutter-lg">
             {t.kiosk.emptyRoster}
           </Typography>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-            {roster.map((row) => {
+            {visibleRoster.map((row) => {
               const isWorking = Boolean(row.active_entry);
               return (
                 <div
@@ -542,9 +559,9 @@ export default function BornePointagePage() {
                     </div>
                   </div>
 
-                  {!row.completed ? (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {isWorking && row.active_entry ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isWorking && row.active_entry ? (
+                      <>
                         <Button
                           type="button"
                           variant="outline"
@@ -559,19 +576,28 @@ export default function BornePointagePage() {
                               : t.kiosk.startBreakAction}
                           </span>
                         </Button>
-                      ) : null}
-
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="md"
+                          pill={false}
+                          onClick={() => openModal(row, 'clock')}
+                        >
+                          {t.kiosk.clockOutAction}
+                        </Button>
+                      </>
+                    ) : (
                       <Button
                         type="button"
-                        variant={isWorking ? 'secondary' : 'primary'}
+                        variant="primary"
                         size="md"
                         pill={false}
                         onClick={() => openModal(row, 'clock')}
                       >
-                        {isWorking ? t.kiosk.clockOutAction : t.kiosk.clockInAction}
+                        {t.kiosk.clockInAction}
                       </Button>
-                    </div>
-                  ) : null}
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -694,8 +720,8 @@ export default function BornePointagePage() {
               </div>
             ) : null}
 
-            {/* Signature Pad on Clock-Out */}
-            {modalMode === 'clock' && selectedRow.active_entry ? (
+            {/* Signature Pad on both Clock-In and Clock-Out */}
+            {modalMode === 'clock' ? (
               <SignaturePad
                 label={t.kiosk.signatureLabel}
                 hint={t.kiosk.signatureHint}
@@ -738,7 +764,7 @@ export default function BornePointagePage() {
                 tone={selectedRow.active_entry ? 'dark' : 'primary'}
                 loading={submitting}
                 disabled={
-                  Boolean(selectedRow.active_entry && !signatureData) ||
+                  !signatureData ||
                   Boolean(selectedRow.user.has_kiosk_pin && pinDigits.length < 4)
                 }
                 onComplete={handleSwipeComplete}

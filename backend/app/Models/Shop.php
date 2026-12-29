@@ -18,6 +18,7 @@ class Shop extends Model
         'max_weekly_hours',
         'max_weekly_days',
         'qr_rotation_seconds',
+        'clock_in_grace_minutes',
         'is_active',
     ];
 
@@ -27,6 +28,7 @@ class Shop extends Model
             'max_weekly_hours' => 'integer',
             'max_weekly_days' => 'integer',
             'qr_rotation_seconds' => 'integer',
+            'clock_in_grace_minutes' => 'integer',
             'is_active' => 'boolean',
         ];
     }

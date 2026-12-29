@@ -56,6 +56,9 @@ class RolePermissionSeeder extends Seeder
 
             // Audit Logs
             ['name' => 'audit_logs.view', 'group' => 'audit_logs', 'label' => 'View Audit Logs'],
+
+            // Settings
+            ['name' => 'settings.manage', 'group' => 'settings', 'label' => 'Manage Settings'],
         ];
 
         $permissionIdsByName = [];

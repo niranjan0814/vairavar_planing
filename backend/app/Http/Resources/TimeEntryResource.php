@@ -33,6 +33,7 @@ class TimeEntryResource extends JsonResource
             'clock_method' => $this->clock_method ?? 'qr',
             'auto_closed' => (bool) $this->auto_closed,
             'has_clock_in_photo' => ! empty($this->clock_in_photo_path),
+            'has_clock_in_signature' => ! empty($this->clock_in_signature_path),
             'has_clock_out_photo' => ! empty($this->clock_out_photo_path),
             'has_signature' => ! empty($this->clock_out_signature_path),
             'user' => $this->whenLoaded('user', fn () => $this->user ? [
