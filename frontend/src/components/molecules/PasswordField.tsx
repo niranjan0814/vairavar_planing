@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 export interface PasswordFieldProps
   extends Omit<InputProps, 'type' | 'hasError' | 'hasLeadingIcon' | 'hasTrailingAction'> {
   id: string;
-  label: string;
+  label?: string;
   error?: string;
   showLabel?: string;
   hideLabel?: string;
@@ -41,7 +41,7 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
 
     return (
       <div className={cn('flex flex-col gap-gutter-xs w-full', containerClassName)}>
-        <Label htmlFor={id}>{label}</Label>
+        {label ? <Label htmlFor={id}>{label}</Label> : null}
         <div className="relative flex items-center">
           <Icon
             className="w-5 h-5 text-on-surface-variant absolute left-gutter-md pointer-events-none"
