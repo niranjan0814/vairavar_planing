@@ -236,33 +236,46 @@ export function LoginForm() {
           }}
         />
 
-        <PasswordField
-          id="password-input"
-          name="password"
-          autoComplete="current-password"
-          required
-          label={t.auth.passwordLabel}
-          placeholder={t.auth.passwordPlaceholder}
-          value={password}
-          error={passwordError}
-          showLabel={t.auth.showPassword}
-          hideLabel={t.auth.hidePassword}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            if (passwordError) setPasswordError('');
-            if (feedback?.variant === 'error') setFeedback(null);
-          }}
-        />
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="password-input" className="text-label-md text-on-surface">
+              {t.auth.passwordLabel}
+              <span className="text-error ml-0.5">*</span>
+            </label>
+            <Link
+              href="/forgot-password"
+              className="hidden lg:inline text-body-sm text-on-surface-variant underline underline-offset-4 hover:text-on-surface transition-colors"
+            >
+              {t.auth.forgotPassword}
+            </Link>
+          </div>
+          <PasswordField
+            id="password-input"
+            name="password"
+            autoComplete="current-password"
+            required
+            placeholder={t.auth.passwordPlaceholder}
+            value={password}
+            error={passwordError}
+            showLabel={t.auth.showPassword}
+            hideLabel={t.auth.hidePassword}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (passwordError) setPasswordError('');
+              if (feedback?.variant === 'error') setFeedback(null);
+            }}
+          />
+        </div>
 
         <div className="pt-gutter-sm flex flex-col gap-gutter-sm">
           <Button type="submit" variant="primary" fullWidth disabled={loading}>
             <span>{loading ? t.auth.submitting : t.auth.submitButton}</span>
-            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Button>
 
           <Link
             href="/forgot-password"
-            className="w-full inline-flex items-center justify-center min-h-[48px] px-gutter-md py-gutter-sm rounded-full bg-transparent text-on-surface text-label-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change ease-state-change"
+            className="lg:hidden w-full inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-transparent text-on-surface text-label-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change ease-state-change"
           >
             <span className="underline underline-offset-4">
               {t.auth.forgotPassword}
