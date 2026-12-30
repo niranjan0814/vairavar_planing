@@ -48,14 +48,14 @@ class ShiftTemplateController extends Controller
         $shopId = $actor->isSuperAdmin() ? ($validated['shop_id'] ?? null) : $actor->shop_id;
         if (! $shopId) {
             return response()->json([
-                'message' => 'A shop_id is required.',
+                'message' => __('messages.common.shop_required'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $shop = Shop::findOrFail($shopId);
         if (! $shop->is_active) {
             return response()->json([
-                'message' => 'Cannot create shift templates for a suspended restaurant.',
+                'message' => __('messages.shift_templates.suspended_shop'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -101,7 +101,7 @@ class ShiftTemplateController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $shiftTemplate->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot modify shift templates from another shop.',
+                'message' => __('messages.shift_templates.forbidden_modify_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -156,7 +156,7 @@ class ShiftTemplateController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $shiftTemplate->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot delete shift templates from another shop.',
+                'message' => __('messages.shift_templates.forbidden_delete_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -175,7 +175,7 @@ class ShiftTemplateController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        return response()->json(['message' => 'Shift template deleted successfully.']);
+        return response()->json(['message' => __('messages.shift_templates.deleted')]);
     }
 
     private function validateDuration(string $startTime, string $endTime, int $breakMinutes): ?JsonResponse
@@ -188,19 +188,19 @@ class ShiftTemplateController extends Controller
         $grossMinutes = $endTotal - $startTotal;
         if ($grossMinutes <= 0) {
             return response()->json([
-                'message' => 'Template end time must be after start time.',
+                'message' => __('messages.shift_templates.end_after_start'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($grossMinutes > 840) {
             return response()->json([
-                'message' => 'Shift template duration cannot exceed 14 hours.',
+                'message' => __('messages.shift_templates.max_duration'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($breakMinutes >= $grossMinutes) {
             return response()->json([
-                'message' => 'Break duration must be shorter than the shift duration.',
+                'message' => __('messages.shift_templates.break_shorter'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 

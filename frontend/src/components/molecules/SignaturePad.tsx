@@ -105,7 +105,7 @@ export function SignaturePad({
         ) : null}
       </div>
 
-      <div className="relative rounded-[16px] border border-dashed border-outline bg-surface-container/60 overflow-hidden">
+      <div className="relative rounded-[12px] border border-dashed border-outline bg-surface-container/60 overflow-hidden">
         {!hasStroke ? (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-body-sm text-on-surface-variant/60 select-none">
             {hint}

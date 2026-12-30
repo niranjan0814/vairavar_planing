@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\Shift;
 use App\Models\ShiftTemplate;
 use App\Models\Shop;
@@ -86,8 +88,40 @@ class ShiftTemplateAndOpenShiftApiTest extends TestCase
         $this->assertDatabaseMissing('shift_templates', ['id' => $templateId]);
     }
 
+    public function test_open_shifts_and_qr_are_denied_by_default(): void
+    {
+        $manager = User::where('email', 'ammane2026@gmail.com')->firstOrFail();
+        $staff = User::where('email', 'staff1@bwburger.local')->firstOrFail();
+        $futureDay = CarbonImmutable::now('Europe/Paris')->addDays(2)->startOfDay();
+
+        // Manager cannot create open shift by default
+        $this->actingAs($manager)
+            ->postJson('/api/shifts', [
+                'user_id' => null,
+                'start_at' => $futureDay->setTime(11, 0)->utc()->toISOString(),
+                'end_at' => $futureDay->setTime(15, 0)->utc()->toISOString(),
+            ])
+            ->assertStatus(403);
+
+        // Manager cannot display QR by default, but CAN access Counter Kiosk
+        $this->actingAs($manager)->getJson('/api/qr/current')->assertStatus(403);
+        $this->actingAs($manager)->getJson('/api/kiosk/roster')->assertOk();
+
+        // Staff cannot list open shifts by default
+        $this->actingAs($staff)->getJson('/api/shifts/open')->assertStatus(403);
+    }
+
+    private function grantPermission(string $roleName, string $permissionName): void
+    {
+        $role = Role::where('name', $roleName)->firstOrFail();
+        $perm = Permission::where('name', $permissionName)->firstOrFail();
+        $role->permissions()->syncWithoutDetaching([$perm->id]);
+    }
+
     public function test_open_shift_can_be_created_published_listed_and_claimed_once(): void
     {
+        $this->grantPermission('manager', 'open_shifts.manage');
+        $this->grantPermission('staff', 'open_shifts.claim');
         $shop = Shop::firstOrFail();
         $manager = User::where('email', 'ammane2026@gmail.com')->firstOrFail();
         $staff1 = User::where('email', 'staff1@bwburger.local')->firstOrFail();
@@ -150,6 +184,7 @@ class ShiftTemplateAndOpenShiftApiTest extends TestCase
 
     public function test_open_shift_claim_blocks_overlap_and_draft_shifts(): void
     {
+        $this->grantPermission('staff', 'open_shifts.claim');
         $shop = Shop::firstOrFail();
         $staff1 = User::where('email', 'staff1@bwburger.local')->firstOrFail();
 
@@ -203,6 +238,7 @@ class ShiftTemplateAndOpenShiftApiTest extends TestCase
 
     public function test_copy_week_preserves_open_shifts_and_kiosk_ignores_them(): void
     {
+        $this->grantPermission('manager', 'open_shifts.manage');
         $shop = Shop::firstOrFail();
         $manager = User::where('email', 'ammane2026@gmail.com')->firstOrFail();
 

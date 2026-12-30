@@ -35,6 +35,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::patch('/me/preferences', [AuthController::class, 'updatePreferences']);
+    Route::post('/me/avatar', [AuthController::class, 'updateAvatar']);
     Route::post('/change-password', [AuthController::class, 'changePassword']);
 
     // Users (Super Admin & Manager)
@@ -47,8 +48,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
     // Shifts
     Route::get('/shifts/my', [ShiftController::class, 'myShifts'])->middleware('permission:shifts.view_own');
-    Route::get('/shifts/open', [ShiftController::class, 'openShifts'])->middleware('permission:shifts.view_own');
-    Route::post('/shifts/{shift}/claim', [ShiftController::class, 'claim'])->middleware('permission:shifts.view_own');
+    Route::get('/shifts/open', [ShiftController::class, 'openShifts'])->middleware('permission:open_shifts.claim');
+    Route::get('/shifts/monthly-totals', [ShiftController::class, 'monthlyTotals'])->middleware('permission:shifts.view');
+    Route::post('/shifts/{shift}/claim', [ShiftController::class, 'claim'])->middleware('permission:open_shifts.claim');
     Route::get('/shifts', [ShiftController::class, 'index'])->middleware('permission:shifts.view');
     Route::post('/shifts', [ShiftController::class, 'store'])->middleware('permission:shifts.create');
     Route::post('/shifts/copy-week', [ShiftController::class, 'copyWeek'])->middleware('permission:shifts.create');
@@ -64,9 +66,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
     // Dynamic QR & Time Entries (Clock-in / Clock-out)
     Route::get('/dashboard/today', [DashboardController::class, 'today'])->middleware('permission:time_entries.view');
-    Route::get('/kiosk/roster', [KioskController::class, 'roster'])->middleware('permission:qr.display');
-    Route::post('/kiosk/clock', [KioskController::class, 'clock'])->middleware('permission:qr.display');
-    Route::post('/kiosk/break', [KioskController::class, 'toggleBreak'])->middleware('permission:qr.display');
+    Route::get('/kiosk/roster', [KioskController::class, 'roster'])->middleware('permission:kiosk.access');
+    Route::post('/kiosk/clock', [KioskController::class, 'clock'])->middleware('permission:kiosk.access');
+    Route::post('/kiosk/break', [KioskController::class, 'toggleBreak'])->middleware('permission:kiosk.access');
     Route::get('/qr/current', [QrTokenController::class, 'current'])->middleware('permission:qr.display');
     Route::post('/time-entries/clock', [TimeEntryController::class, 'clock'])->middleware('permission:time_entries.clock');
     Route::get('/time-entries/my', [TimeEntryController::class, 'myEntries'])->middleware('permission:time_entries.view_own');

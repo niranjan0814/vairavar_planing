@@ -302,7 +302,7 @@ export default function BorneQrPage() {
       {/* Kiosk QR Card */}
       <div
         ref={kioskRef}
-        className="w-full rounded-[28px] bg-secondary text-on-secondary p-gutter-lg sm:p-10 flex flex-col items-center justify-center gap-gutter-lg shadow-lg"
+        className="w-full rounded-[14px] bg-secondary text-on-secondary p-gutter-lg sm:p-10 flex flex-col items-center justify-center gap-gutter-lg shadow-lg"
       >
         <div className="w-full flex items-center justify-between gap-gutter-md">
           <div className="flex flex-col">
@@ -320,7 +320,7 @@ export default function BorneQrPage() {
         </div>
 
         {/* QR Frame */}
-        <Card className="p-6 sm:p-8 rounded-[24px] bg-surface text-secondary border-none items-center justify-center shadow-sm">
+        <Card className="p-6 sm:p-8 rounded-[14px] bg-surface text-secondary border-none items-center justify-center shadow-sm">
           {loading || !qrData ? (
             <div className="w-[240px] h-[240px] sm:w-[280px] sm:h-[280px] flex items-center justify-center text-body-md text-on-surface-variant">
               {t.qr.loadingQr}

@@ -114,7 +114,7 @@ export default function BornePointagePage() {
       .me()
       .then(async (meRes) => {
         if (!active) return;
-        if (!hasPermission(meRes.user, 'qr.display')) {
+        if (!hasPermission(meRes.user, 'kiosk.access')) {
           router.replace('/accueil');
           return;
         }
@@ -397,13 +397,15 @@ export default function BornePointagePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <Link
-            href="/borne-qr"
-            className="inline-flex items-center gap-gutter-sm h-9 px-3.5 rounded-md border border-outline-variant bg-surface text-on-surface text-[13px] leading-[18px] font-medium hover:bg-surface-container transition-colors whitespace-nowrap"
-          >
-            <QrCode className="w-4 h-4" aria-hidden="true" />
-            <span>{t.kiosk.qrModeButton}</span>
-          </Link>
+          {hasPermission(user, 'qr.display') ? (
+            <Link
+              href="/borne-qr"
+              className="inline-flex items-center gap-gutter-sm h-9 px-3.5 rounded-md border border-outline-variant bg-surface text-on-surface text-[13px] leading-[18px] font-medium hover:bg-surface-container transition-colors whitespace-nowrap"
+            >
+              <QrCode className="w-4 h-4" aria-hidden="true" />
+              <span>{t.kiosk.qrModeButton}</span>
+            </Link>
+          ) : null}
 
           <Button
             type="button"
@@ -464,10 +466,10 @@ export default function BornePointagePage() {
       {/* Kiosk Board */}
       <div
         ref={kioskRef}
-        className="relative rounded-[24px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto"
+        className="relative rounded-[14px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto"
       >
         {/* Top Banner inside Kiosk */}
-        <div className="rounded-[18px] bg-secondary text-on-secondary px-5 py-4 flex items-center justify-between gap-4">
+        <div className="rounded-[12px] bg-secondary text-on-secondary px-5 py-4 flex items-center justify-between gap-4">
           <div className="flex flex-col">
             <span className="text-label-sm uppercase tracking-wider text-primary">
               Black &amp; White Burger
@@ -518,7 +520,7 @@ export default function BornePointagePage() {
               return (
                 <div
                   key={row.row_key}
-                  className="rounded-[18px] border border-outline-variant bg-surface p-gutter-md flex items-center justify-between gap-3"
+                  className="rounded-[12px] border border-outline-variant bg-surface p-gutter-md flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar name={row.user.name} size="md" tone="primary" />
@@ -610,7 +612,7 @@ export default function BornePointagePage() {
             role="dialog"
             aria-modal="true"
           >
-            <Card className="w-full max-w-[460px] max-h-[92dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-2xl">
+            <Card className="w-full max-w-[460px] max-h-[92dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-2xl">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Avatar name={selectedRow.user.name} size="sm" tone="primary" />
@@ -642,7 +644,7 @@ export default function BornePointagePage() {
 
             {/* Front Camera Preview (Auto-captures on swipe in clock mode) */}
             {modalMode === 'clock' ? (
-              <div className="relative w-full aspect-[4/3] rounded-[16px] bg-secondary overflow-hidden flex items-center justify-center">
+              <div className="relative w-full aspect-[4/3] rounded-[12px] bg-secondary overflow-hidden flex items-center justify-center">
                 <video
                   ref={videoRef}
                   playsInline

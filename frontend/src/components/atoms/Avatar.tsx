@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 
 interface AvatarProps {
   name: string;
+  src?: string | null;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'light' | 'dark' | 'primary';
   className?: string;
@@ -28,10 +29,26 @@ const toneClasses = {
 
 export function Avatar({
   name,
+  src,
   size = 'md',
   tone = 'light',
   className,
 }: AvatarProps) {
+  if (src) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={src}
+        alt={name}
+        className={cn(
+          'inline-block rounded-full object-cover shrink-0 select-none border border-outline-variant/40',
+          sizeClasses[size],
+          className
+        )}
+      />
+    );
+  }
+
   return (
     <span
       aria-label={name}

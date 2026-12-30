@@ -55,7 +55,10 @@ class ShiftComplianceService
         if ($weeklyHours > $maxHours) {
             $warnings[] = [
                 'code' => 'max_weekly_hours_exceeded',
-                'message' => "Weekly hours ({$weeklyHours}h) exceed the {$maxHours}h limit.",
+                'message' => __('messages.compliance.max_weekly_hours_exceeded', [
+                    'actual' => $weeklyHours,
+                    'limit' => $maxHours,
+                ]),
                 'limit' => $maxHours,
                 'actual' => $weeklyHours,
             ];
@@ -64,7 +67,10 @@ class ShiftComplianceService
         if ($workedDays > $maxDays) {
             $warnings[] = [
                 'code' => 'max_weekly_days_exceeded',
-                'message' => "Worked days ({$workedDays}) exceed the {$maxDays}-day weekly limit.",
+                'message' => __('messages.compliance.max_weekly_days_exceeded', [
+                    'actual' => $workedDays,
+                    'limit' => $maxDays,
+                ]),
                 'limit' => $maxDays,
                 'actual' => $workedDays,
             ];
@@ -76,7 +82,11 @@ class ShiftComplianceService
             $overtime = round($weeklyHours - $contractHours, 2);
             $warnings[] = [
                 'code' => 'contract_hours_exceeded',
-                'message' => "Weekly hours ({$weeklyHours}h) exceed contract ({$contractHours}h) by {$overtime}h.",
+                'message' => __('messages.compliance.contract_hours_exceeded', [
+                    'actual' => $weeklyHours,
+                    'limit' => $contractHours,
+                    'overtime' => $overtime,
+                ]),
                 'limit' => $contractHours,
                 'actual' => $weeklyHours,
             ];

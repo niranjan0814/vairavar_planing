@@ -68,7 +68,7 @@ export function ProfilePasswordCard({
   }
 
   return (
-    <Card className="p-gutter-lg gap-gutter-md rounded-[24px]">
+    <Card className="p-gutter-lg gap-gutter-md rounded-[14px]">
       <div className="flex items-center justify-between gap-gutter-sm">
         <Typography variant="headline-sm" as="h2">
           {t.profile.changePasswordTitle}

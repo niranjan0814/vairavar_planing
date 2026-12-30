@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Globe, IdCard, Mail, Phone, Shield } from 'lucide-react';
-import { AlertBanner, Avatar, Badge, Card, Typography } from '@/components/atoms';
-import { InfoRow } from '@/components/molecules';
+import { AlertBanner, Badge, Card, Typography } from '@/components/atoms';
+import { InfoRow, ProfileAvatarPicker } from '@/components/molecules';
 import { ProfilePasswordCard } from '@/components/organisms';
 import { AdminShell } from '@/components/templates';
 import { useI18n, type Locale } from '@/i18n';
@@ -95,9 +95,9 @@ export default function AdminProfilePage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
           {/* Left Column: Identity + Info + Language */}
           <div className="flex flex-col gap-gutter-lg">
-            <section className="rounded-[20px] bg-secondary text-on-secondary p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <section className="rounded-[14px] bg-secondary text-on-secondary p-gutter-lg flex items-center justify-between gap-gutter-md">
               <div className="flex items-center gap-gutter-md min-w-0">
-                <Avatar name={user.name} size="lg" tone="primary" />
+                <ProfileAvatarPicker user={user} onUpdated={setUser} />
                 <div className="flex flex-col min-w-0 gap-0.5">
                   <span className="text-label-sm text-primary">
                     {user.role.label}
@@ -122,7 +122,7 @@ export default function AdminProfilePage() {
               </Badge>
             </section>
 
-            <Card className="p-gutter-lg gap-gutter-sm rounded-[20px]">
+            <Card className="p-gutter-lg gap-gutter-sm rounded-[14px]">
               <div className="flex items-center justify-between gap-gutter-sm pb-1">
                 <Typography variant="headline-sm" as="h2">
                   {t.profile.personalInfoTitle}
@@ -150,7 +150,7 @@ export default function AdminProfilePage() {
             </Card>
 
             {/* Language Preference Card */}
-            <Card className="p-gutter-lg gap-gutter-md rounded-[20px]">
+            <Card className="p-gutter-lg gap-gutter-md rounded-[14px]">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <div className="flex flex-col gap-0.5">
                   <Typography variant="headline-sm" as="h2">

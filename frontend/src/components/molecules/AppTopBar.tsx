@@ -6,6 +6,7 @@ import { Avatar, LogoMark } from '@/components/atoms';
 interface AppTopBarProps {
   shopName: string;
   userName: string;
+  avatarUrl?: string | null;
   onAvatarClick?: () => void;
   onMenuClick?: () => void;
 }
@@ -13,6 +14,7 @@ interface AppTopBarProps {
 export function AppTopBar({
   shopName,
   userName,
+  avatarUrl,
   onAvatarClick,
   onMenuClick,
 }: AppTopBarProps) {
@@ -31,7 +33,7 @@ export function AppTopBar({
         ) : null}
 
         <LogoMark className="w-[96px] shrink-0" />
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-on-secondary/12 text-on-secondary text-label-sm truncate">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-on-secondary/12 text-on-secondary text-label-sm max-w-[140px] sm:max-w-none truncate">
           {shopName}
         </span>
       </div>
@@ -42,10 +44,10 @@ export function AppTopBar({
           onClick={onAvatarClick}
           className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer shrink-0"
         >
-          <Avatar name={userName} tone="primary" />
+          <Avatar name={userName} src={avatarUrl} tone="primary" />
         </button>
       ) : (
-        <Avatar name={userName} tone="primary" />
+        <Avatar name={userName} src={avatarUrl} tone="primary" />
       )}
     </header>
   );

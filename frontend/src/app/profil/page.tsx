@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Globe, IdCard, LogOut, Mail, Phone, Store } from 'lucide-react';
-import { AlertBanner, Avatar, Badge, Card, Typography } from '@/components/atoms';
-import { InfoRow, StatCard } from '@/components/molecules';
+import { AlertBanner, Badge, Card, Typography } from '@/components/atoms';
+import { InfoRow, ProfileAvatarPicker, StatCard } from '@/components/molecules';
 import { ProfilePasswordCard } from '@/components/organisms';
 import { StaffShell } from '@/components/templates';
 import { useI18n, type Locale } from '@/i18n';
@@ -179,8 +179,8 @@ export default function ProfilPage() {
           </section>
 
           {/* Dark Identity Card */}
-          <section className="rounded-[24px] bg-secondary text-on-secondary p-gutter-lg flex items-center gap-gutter-md">
-            <Avatar name={user.name} size="lg" tone="primary" />
+          <section className="rounded-[14px] bg-secondary text-on-secondary p-gutter-lg flex items-center gap-gutter-md">
+            <ProfileAvatarPicker user={user} onUpdated={setUser} />
             <div className="flex flex-col min-w-0 gap-0.5">
               <span className="text-label-sm text-primary">{user.role.label}</span>
               <Typography
@@ -216,7 +216,7 @@ export default function ProfilPage() {
           ) : null}
 
           {/* Personal Info Card */}
-          <Card className="p-gutter-lg gap-gutter-sm rounded-[24px]">
+          <Card className="p-gutter-lg gap-gutter-sm rounded-[14px]">
             <div className="flex items-center justify-between gap-gutter-sm pb-1">
               <Typography variant="headline-sm" as="h2">
                 {t.profile.personalInfoTitle}
@@ -247,7 +247,7 @@ export default function ProfilPage() {
           </Card>
 
           {/* Language Preference Card (saved per user in DB) */}
-          <Card className="p-gutter-lg gap-gutter-md rounded-[24px]">
+          <Card className="p-gutter-lg gap-gutter-md rounded-[14px]">
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="flex flex-col gap-0.5">
                 <Typography variant="headline-sm" as="h2">

@@ -40,7 +40,7 @@ export function ShiftCard({
       </div>
 
       {/* Right shift card */}
-      <div className="flex-1 flex items-center justify-between gap-gutter-sm px-gutter-md py-4 rounded-[20px] bg-surface border border-outline-variant mb-gutter-sm">
+      <div className="flex-1 flex items-center justify-between gap-gutter-sm px-gutter-md py-4 rounded-[14px] bg-surface border border-outline-variant mb-gutter-sm">
         <div className="flex flex-col gap-0.5 min-w-0">
           <Typography variant="title-md" as="span" className="truncate">
             {shift.title}

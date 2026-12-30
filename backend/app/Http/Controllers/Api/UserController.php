@@ -59,7 +59,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:50', 'regex:/^[0-9+\-\s()]{6,20}$/'],
             'role_id' => ['required', 'integer', 'exists:roles,id'],
             'shop_id' => ['nullable', 'integer', 'exists:shops,id'],
             'contract_hours' => ['nullable', 'numeric', 'min:0', 'max:168'],
@@ -73,7 +73,7 @@ class UserController extends Controller
         // Enforce single Super Admin rule
         if ($targetRole->name === 'super_admin' && User::whereHas('role', fn ($q) => $q->where('name', 'super_admin'))->exists()) {
             return response()->json([
-                'message' => 'Only one Super Admin account is allowed.',
+                'message' => __('messages.users.single_super_admin'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -84,20 +84,20 @@ class UserController extends Controller
 
             if ($targetRole->name !== 'super_admin' && ! $shopId) {
                 return response()->json([
-                    'message' => 'A shop_id is required when creating a non-super_admin user.',
+                    'message' => __('messages.users.shop_required_non_admin'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         } else {
             // Only super_admin can create managers or super_admins
             if ($targetRole->name !== 'staff') {
                 return response()->json([
-                    'message' => 'Forbidden. Managers can only create staff accounts.',
+                    'message' => __('messages.users.forbidden_create_non_staff'),
                 ], Response::HTTP_FORBIDDEN);
             }
 
             if (isset($validated['shop_id']) && (int) $validated['shop_id'] !== (int) $actor->shop_id) {
                 return response()->json([
-                    'message' => 'Forbidden. Managers can only create staff in their own shop.',
+                    'message' => __('messages.users.forbidden_create_other_shop'),
                 ], Response::HTTP_FORBIDDEN);
             }
 
@@ -143,7 +143,7 @@ class UserController extends Controller
 
         return response()->json([
             'data' => new UserResource($user),
-            'message' => 'User created and temporary password sent via email.',
+            'message' => __('messages.users.created_temp_password'),
         ], Response::HTTP_CREATED);
     }
 
@@ -153,7 +153,7 @@ class UserController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $user->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot view users from another shop.',
+                'message' => __('messages.users.forbidden_view_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -170,7 +170,7 @@ class UserController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $user->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot update users from another shop.',
+                'message' => __('messages.users.forbidden_update_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -183,7 +183,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:50', 'regex:/^[0-9+\-\s()]{6,20}$/'],
             'role_id' => ['sometimes', 'integer', 'exists:roles,id'],
             'shop_id' => ['nullable', 'integer', 'exists:shops,id'],
             'contract_hours' => ['nullable', 'numeric', 'min:0', 'max:168'],
@@ -196,7 +196,7 @@ class UserController extends Controller
             $targetRole = Role::findOrFail($validated['role_id']);
             if ($targetRole->name === 'super_admin' && ! $user->isSuperAdmin()) {
                 return response()->json([
-                    'message' => 'Only one Super Admin account is allowed.',
+                    'message' => __('messages.users.single_super_admin'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
@@ -204,13 +204,13 @@ class UserController extends Controller
         if (! $actor->isSuperAdmin()) {
             if ($actor->id === $user->id) {
                 return response()->json([
-                    'message' => 'Please use your profile page to update your own account.',
+                    'message' => __('messages.users.use_profile_page'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
             if ($user->role?->name !== 'staff') {
                 return response()->json([
-                    'message' => 'Forbidden. Managers can only edit staff accounts.',
+                    'message' => __('messages.users.forbidden_edit_non_staff'),
                 ], Response::HTTP_FORBIDDEN);
             }
 
@@ -220,19 +220,19 @@ class UserController extends Controller
         // Enforce single Super Admin rule
         if ($targetRole->name === 'super_admin' && User::whereHas('role', fn ($q) => $q->where('name', 'super_admin'))->exists()) {
             return response()->json([
-                'message' => 'Only one Super Admin account is allowed.',
+                'message' => __('messages.users.single_super_admin'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
                 if ($targetRole->name !== 'staff') {
                     return response()->json([
-                        'message' => 'Forbidden. Managers cannot assign non-staff roles.',
+                        'message' => __('messages.users.forbidden_assign_non_staff'),
                     ], Response::HTTP_FORBIDDEN);
                 }
             }
 
             if (array_key_exists('shop_id', $validated) && (int) $validated['shop_id'] !== (int) $actor->shop_id) {
                 return response()->json([
-                    'message' => 'Forbidden. Managers cannot move users to another shop.',
+                    'message' => __('messages.users.forbidden_move_other_shop'),
                 ], Response::HTTP_FORBIDDEN);
             }
         }
@@ -276,25 +276,25 @@ class UserController extends Controller
 
         if ($actor->id === $user->id) {
             return response()->json([
-                'message' => 'You cannot deactivate your own account.',
+                'message' => __('messages.users.cannot_deactivate_self'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($user->isSuperAdmin()) {
             return response()->json([
-                'message' => 'The Super Admin account cannot be deactivated.',
+                'message' => __('messages.users.cannot_deactivate_super_admin'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if (! $actor->isSuperAdmin() && (int) $user->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot change status of users from another shop.',
+                'message' => __('messages.users.forbidden_status_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
         if (! $actor->isSuperAdmin() && $user->role?->name !== 'staff') {
             return response()->json([
-                'message' => 'Forbidden. Managers can only manage staff status.',
+                'message' => __('messages.users.forbidden_status_non_staff'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -324,7 +324,7 @@ class UserController extends Controller
 
         return response()->json([
             'data' => new UserResource($user),
-            'message' => $user->is_active ? 'User enabled successfully.' : 'User disabled successfully.',
+            'message' => $user->is_active ? __('messages.users.enabled') : __('messages.users.disabled'),
         ]);
     }
 
@@ -334,13 +334,13 @@ class UserController extends Controller
 
         if ($actor->id === $user->id) {
             return response()->json([
-                'message' => 'You cannot delete your own account.',
+                'message' => __('messages.users.cannot_delete_self'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if (! $actor->isSuperAdmin() && (int) $user->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot delete users from another shop.',
+                'message' => __('messages.users.forbidden_delete_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -372,7 +372,7 @@ class UserController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'User deleted successfully.',
+            'message' => __('messages.users.deleted'),
         ]);
     }
 }

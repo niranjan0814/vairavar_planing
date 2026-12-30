@@ -240,7 +240,6 @@ export function LoginForm() {
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="password-input" className="text-label-md text-on-surface">
               {t.auth.passwordLabel}
-              <span className="text-error ml-0.5">*</span>
             </label>
             <Link
               href="/forgot-password"

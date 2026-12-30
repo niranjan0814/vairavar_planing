@@ -22,6 +22,7 @@ import {
   Typography,
   useToast,
 } from '@/components/atoms';
+import { PageHeader } from '@/components/molecules';
 import { AppShell } from '@/components/templates';
 import { useI18n } from '@/i18n';
 import {
@@ -185,32 +186,30 @@ export default function ManagerDashboardPage() {
   return (
     <AppShell user={user}>
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-        <div className="flex flex-col gap-1">
-          <Typography variant="headline-lg" as="h1">
-            {t.dashboard.title}
-          </Typography>
-          <Typography variant="body-md">
-            {data ? `${data.shop.name}${formattedDate ? ` • ${formattedDate}` : ''}` : t.dashboard.subtitle}
-          </Typography>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          pill={false}
-          onClick={handleRefresh}
-          disabled={refreshing || loading}
-          className="self-start sm:self-auto"
-        >
-          <RefreshCw
-            className={refreshing ? 'w-4 h-4 animate-spin' : 'w-4 h-4'}
-            aria-hidden="true"
-          />
-          <span>{t.dashboard.refreshButton}</span>
-        </Button>
-      </div>
+      <PageHeader
+        title={t.dashboard.title}
+        subtitle={
+          data
+            ? `${data.shop.name}${formattedDate ? ` • ${formattedDate}` : ''}`
+            : t.dashboard.subtitle
+        }
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            pill={false}
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+          >
+            <RefreshCw
+              className={refreshing ? 'w-4 h-4 animate-spin' : 'w-4 h-4'}
+              aria-hidden="true"
+            />
+            <span>{t.dashboard.refreshButton}</span>
+          </Button>
+        }
+      />
 
       {/* Super Admin Shop Switcher */}
       {isSuperAdmin && shopOptions.length > 0 ? (
@@ -230,7 +229,7 @@ export default function ManagerDashboardPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <div className="rounded-[20px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-1">
+        <div className="rounded-[14px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-1">
           <span className="text-body-sm text-on-secondary/75">
             {t.dashboard.statOnDuty}
           </span>
@@ -239,7 +238,7 @@ export default function ManagerDashboardPage() {
           </span>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
           <span className="text-body-sm text-on-surface-variant">
             {t.dashboard.statScheduled}
           </span>
@@ -248,7 +247,7 @@ export default function ManagerDashboardPage() {
           </span>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
           <span className="text-body-sm text-on-surface-variant">
             {t.dashboard.statPending}
           </span>
@@ -263,7 +262,7 @@ export default function ManagerDashboardPage() {
           </span>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
           <span className="text-body-sm text-on-surface-variant">
             {t.dashboard.statWeekHours}
           </span>
@@ -274,7 +273,7 @@ export default function ManagerDashboardPage() {
       </div>
 
       {/* Currently On Duty */}
-      <Card className="p-gutter-lg rounded-[20px] gap-gutter-md">
+      <Card className="p-gutter-lg rounded-[14px] gap-gutter-md">
         <div className="flex items-center justify-between gap-2">
           <Typography variant="headline-sm" as="h2">
             {t.dashboard.onDutyTitle}
@@ -322,7 +321,76 @@ export default function ManagerDashboardPage() {
           {t.dashboard.scheduledTitle}
         </Typography>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+        {/* Mobile Cards (< md) */}
+        <div className="md:hidden flex flex-col gap-2.5">
+          {loading ? (
+            <Card className="p-gutter-lg rounded-[12px] text-center">
+              <Typography variant="body-md">{t.auth.loadingSession}</Typography>
+            </Card>
+          ) : !data || data.scheduled_today.length === 0 ? (
+            <Card className="p-gutter-lg rounded-[12px] text-center">
+              <Typography variant="body-md">{t.dashboard.scheduledEmpty}</Typography>
+            </Card>
+          ) : (
+            data.scheduled_today.map((row) => {
+              const statusConfig =
+                row.attendance_status === 'working'
+                  ? {
+                      label: t.dashboard.statusWorking,
+                      className: 'bg-success-container text-on-success-container',
+                      variant: 'success' as const,
+                    }
+                  : row.attendance_status === 'done'
+                    ? {
+                        label: t.dashboard.statusDone,
+                        className: '',
+                        variant: 'neutral' as const,
+                      }
+                    : {
+                        label: t.dashboard.statusNotArrived,
+                        className: '',
+                        variant: 'warning' as const,
+                      };
+
+              return (
+                <div
+                  key={row.shift_id}
+                  className="rounded-[12px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-gutter-sm min-w-0">
+                      <Avatar name={row.user?.name ?? '?'} size="sm" tone="primary" />
+                      <div className="flex flex-col min-w-0">
+                        <Typography variant="label-md" as="span" className="truncate">
+                          {row.user?.name ?? '—'}
+                        </Typography>
+                        <Typography variant="body-sm" as="span" className="truncate">
+                          {row.label || t.dashboard.defaultShiftLabel}
+                          {row.position ? ` • ${row.position}` : ''}
+                        </Typography>
+                      </div>
+                    </div>
+                    <Badge
+                      variant={statusConfig.variant}
+                      className={statusConfig.className}
+                    >
+                      {statusConfig.label}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between text-body-sm text-on-surface-variant pt-2 border-t border-outline-variant">
+                    <span className="truncate">{row.user?.email ?? ''}</span>
+                    <span className="tabular-nums font-medium text-on-surface shrink-0">
+                      {formatLocalTime(row.start_at, tz)} – {formatLocalTime(row.end_at, tz)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop & Tablet Table (>= md) */}
+        <div className="hidden md:block rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
               <tr className="border-b border-outline-variant text-body-sm text-on-surface-variant">

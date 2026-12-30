@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\Shift;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -25,6 +27,14 @@ class QrClockAndHoursTest extends TestCase
 
         // Staff cannot generate counter QR token
         $this->actingAs($staff)->getJson('/api/qr/current')->assertForbidden();
+
+        // Manager cannot generate QR token by default (qr.display is OFF for all roles)
+        $this->actingAs($manager)->getJson('/api/qr/current')->assertForbidden();
+
+        // Grant qr.display to manager via RBAC matrix
+        $managerRole = Role::where('name', 'manager')->firstOrFail();
+        $qrPerm = Permission::where('name', 'qr.display')->firstOrFail();
+        $managerRole->permissions()->syncWithoutDetaching([$qrPerm->id]);
 
         // Manager generates QR token
         $qr = $this->actingAs($manager)->getJson('/api/qr/current')->assertOk();

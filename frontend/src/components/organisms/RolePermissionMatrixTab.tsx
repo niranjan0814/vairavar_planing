@@ -135,7 +135,7 @@ export function RolePermissionMatrixTab({
         <AlertBanner variant={feedback.variant} message={feedback.message} />
       ) : null}
 
-      <div className="rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+      <div className="rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[680px]">
           <thead>
             <tr className="border-b border-outline-variant bg-surface-container/60">

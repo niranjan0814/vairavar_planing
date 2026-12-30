@@ -34,7 +34,7 @@ class TimeEntryController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No shop is assigned or available.',
+                'message' => __('messages.common.no_shop_assigned'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -127,7 +127,7 @@ class TimeEntryController extends Controller
 
         if ($timeEntry->status === 'approved') {
             return response()->json([
-                'message' => 'Approved time entries are locked and cannot be edited.',
+                'message' => __('messages.time_entries.approved_locked'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -154,14 +154,14 @@ class TimeEntryController extends Controller
         if ($clockOut) {
             if ($clockOut->lessThanOrEqualTo($clockIn)) {
                 return response()->json([
-                    'message' => 'Clock-out time must be after clock-in time.',
+                    'message' => __('messages.time_entries.clock_out_after_in'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
             $grossMinutes = (int) round($clockIn->diffInMinutes($clockOut));
             if ($breakMinutes >= $grossMinutes) {
                 return response()->json([
-                    'message' => 'Break duration must be shorter than the worked duration.',
+                    'message' => __('messages.time_entries.break_shorter'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
@@ -190,7 +190,7 @@ class TimeEntryController extends Controller
 
         return response()->json([
             'data' => new TimeEntryResource($timeEntry),
-            'message' => 'Time entry updated.',
+            'message' => __('messages.time_entries.updated'),
         ]);
     }
 
@@ -200,7 +200,7 @@ class TimeEntryController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $timeEntry->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden.',
+                'message' => __('messages.common.forbidden'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -214,7 +214,7 @@ class TimeEntryController extends Controller
 
         if (! $path || ! Storage::disk('local')->exists($path)) {
             return response()->json([
-                'message' => 'Proof media not found.',
+                'message' => __('messages.time_entries.media_not_found'),
             ], Response::HTTP_NOT_FOUND);
         }
 
@@ -227,7 +227,7 @@ class TimeEntryController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $timeEntry->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot update time entries from another shop.',
+                'message' => __('messages.time_entries.forbidden_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -238,7 +238,7 @@ class TimeEntryController extends Controller
 
         if ($validated['status'] === 'approved' && ! $timeEntry->clock_out_at) {
             return response()->json([
-                'message' => 'Cannot approve an entry before clock-out. Please set the clock-out time first.',
+                'message' => __('messages.time_entries.cannot_approve_open'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -292,7 +292,7 @@ class TimeEntryController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No shop is assigned or available.',
+                'message' => __('messages.common.no_shop_assigned'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -317,7 +317,7 @@ class TimeEntryController extends Controller
         if (count($ids) === 0) {
             return response()->json([
                 'approved_count' => 0,
-                'message' => 'No completed pending time entries to approve.',
+                'message' => __('messages.time_entries.none_to_approve'),
             ]);
         }
 
@@ -345,7 +345,7 @@ class TimeEntryController extends Controller
 
         return response()->json([
             'approved_count' => count($ids),
-            'message' => count($ids).' time entry(ies) approved.',
+            'message' => __('messages.time_entries.bulk_approved', ['count' => count($ids)]),
         ]);
     }
 
@@ -418,7 +418,7 @@ class TimeEntryController extends Controller
         $user = $request->user();
         if ($user->hasPermission('clockin.bypass')) {
             return response()->json([
-                'message' => 'Users with clock-in bypass permission do not need to clock in.',
+                'message' => __('messages.time_entries.bypass_no_clock'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -426,7 +426,7 @@ class TimeEntryController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No shop is assigned to this account.',
+                'message' => __('messages.time_entries.no_shop_account'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -440,7 +440,7 @@ class TimeEntryController extends Controller
 
         if (! $qrToken) {
             return response()->json([
-                'message' => 'Invalid or expired QR code.',
+                'message' => __('messages.time_entries.invalid_qr'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 

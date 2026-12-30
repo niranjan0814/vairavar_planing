@@ -17,7 +17,7 @@ export function WeekNavigator({
   onNext,
 }: WeekNavigatorProps) {
   return (
-    <div className="flex items-center justify-between gap-gutter-sm px-2 py-2.5 rounded-[20px] bg-surface border border-outline-variant">
+    <div className="flex items-center justify-between gap-gutter-sm px-2 py-2.5 rounded-[14px] bg-surface border border-outline-variant">
       <button
         type="button"
         onClick={onPrev}

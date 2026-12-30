@@ -20,6 +20,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'avatar_url' => $this->avatar_url,
             'contract_hours' => $this->contract_hours !== null ? (float) $this->contract_hours : null,
             'hourly_rate' => $this->when(
                 $request->user() && ($request->user()->hasPermission('users.view') || $request->user()->hasPermission('reports.view')),

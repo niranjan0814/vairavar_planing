@@ -39,7 +39,7 @@ export function ActiveClockCard({
   }, [clockInAt]);
 
   return (
-    <section className="rounded-[24px] bg-surface border-2 border-success p-gutter-lg flex flex-col gap-gutter-md">
+    <section className="rounded-[14px] bg-surface border-2 border-success p-gutter-lg flex flex-col gap-gutter-md">
       <div className="flex items-start justify-between gap-gutter-sm">
         <div className="flex flex-col gap-1">
           <span className="text-body-sm text-on-surface-variant">{subtitle}</span>

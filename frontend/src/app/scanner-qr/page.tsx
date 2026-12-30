@@ -126,7 +126,7 @@ export default function ScannerQrPage() {
 
         {/* Center Viewfinder + Instructions */}
         <main className="flex-1 overflow-y-auto flex flex-col items-center justify-center gap-gutter-lg py-gutter-md">
-          <div className="relative w-[260px] h-[260px] rounded-[24px] bg-on-secondary/5 overflow-hidden flex items-center justify-center">
+          <div className="relative w-[260px] h-[260px] rounded-[14px] bg-on-secondary/5 overflow-hidden flex items-center justify-center">
             <div id="qr-reader" className="w-full h-full object-cover" />
 
             {/* Amber Corner Brackets */}

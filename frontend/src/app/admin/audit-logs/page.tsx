@@ -14,6 +14,7 @@ import {
   Typography,
   useToast,
 } from '@/components/atoms';
+import { PageHeader } from '@/components/molecules';
 import { AppShell } from '@/components/templates';
 import { useI18n } from '@/i18n';
 import {
@@ -55,6 +56,58 @@ function formatDateTime(iso: string, tz: string, locale: string): string {
   } catch {
     return iso.slice(0, 16).replace('T', ' ');
   }
+}
+
+function formatEntityLabel(entity: string, locale: string): string {
+  const frMap: Record<string, string> = {
+    shift: 'Shift',
+    shift_template: 'Modèle de shift',
+    time_entry: 'Pointage',
+    user: 'Utilisateur',
+    shop: 'Restaurant',
+    role: 'Rôle',
+    daily_sale: 'Vente du jour',
+    backup: 'Sauvegarde',
+    export: 'Export',
+  };
+  const enMap: Record<string, string> = {
+    shift: 'Shift',
+    shift_template: 'Shift Template',
+    time_entry: 'Time Entry',
+    user: 'User',
+    shop: 'Restaurant',
+    role: 'Role',
+    daily_sale: 'Daily Sale',
+    backup: 'Backup',
+    export: 'Export',
+  };
+  return (locale === 'fr' ? frMap : enMap)[entity] ?? entity;
+}
+
+function formatActionLabel(action: string, locale: string): string {
+  const frMap: Record<string, string> = {
+    created: 'Créé',
+    updated: 'Modifié',
+    deleted: 'Supprimé',
+    approved: 'Validé',
+    rejected: 'Refusé',
+    claimed: 'Pris',
+    exported: 'Exporté',
+    week_copied: 'Semaine copiée',
+    week_published: 'Semaine publiée',
+  };
+  const enMap: Record<string, string> = {
+    created: 'Created',
+    updated: 'Updated',
+    deleted: 'Deleted',
+    approved: 'Approved',
+    rejected: 'Rejected',
+    claimed: 'Claimed',
+    exported: 'Exported',
+    week_copied: 'Week copied',
+    week_published: 'Week published',
+  };
+  return (locale === 'fr' ? frMap : enMap)[action] ?? action;
 }
 
 export default function AuditLogsPage() {
@@ -170,17 +223,17 @@ export default function AuditLogsPage() {
   const entityOptions = React.useMemo(
     () => [
       { value: '', label: t.auditLogs.allEntities },
-      ...entityFacets.map((e) => ({ value: e, label: e })),
+      ...entityFacets.map((e) => ({ value: e, label: formatEntityLabel(e, locale) })),
     ],
-    [entityFacets, t.auditLogs.allEntities]
+    [entityFacets, t.auditLogs.allEntities, locale]
   );
 
   const actionOptions = React.useMemo(
     () => [
       { value: '', label: t.auditLogs.allActions },
-      ...actionFacets.map((a) => ({ value: a, label: a })),
+      ...actionFacets.map((a) => ({ value: a, label: formatActionLabel(a, locale) })),
     ],
-    [actionFacets, t.auditLogs.allActions]
+    [actionFacets, t.auditLogs.allActions, locale]
   );
 
   function applyFilters(next: {
@@ -209,70 +262,67 @@ export default function AuditLogsPage() {
 
   return (
     <AppShell user={user} maxWidthClass="max-w-[1280px]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-        <div className="flex flex-col gap-1">
-          <Typography variant="headline-lg" as="h1">
-            {t.auditLogs.title}
-          </Typography>
-          <Typography variant="body-md">{t.auditLogs.subtitle}</Typography>
-        </div>
+      <PageHeader
+        title={t.auditLogs.title}
+        subtitle={t.auditLogs.subtitle}
+        actions={
+          <>
+            {hasPermission(user, 'reports.export') ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                pill={false}
+                disabled={loading}
+                onClick={() => {
+                  backupApi
+                    .exportCsv('audit_logs', {
+                      shop_id: shopFilter ? Number(shopFilter) : undefined,
+                      entity_type: entityFilter || undefined,
+                      action: actionFilter || undefined,
+                    })
+                    .then(() => toast.success(t.settings.downloadSuccess))
+                    .catch((err) =>
+                      toast.error(
+                        err instanceof ApiError && err.status < 500
+                          ? err.message
+                          : t.auth.serverError
+                      )
+                    );
+                }}
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>{t.settings.exportCsvButton}</span>
+              </Button>
+            ) : null}
 
-        <div className="flex items-center gap-2">
-          {hasPermission(user, 'reports.export') ? (
             <Button
               type="button"
               variant="outline"
               size="md"
               pill={false}
-              disabled={loading}
-              onClick={() => {
-                backupApi
-                  .exportCsv('audit_logs', {
-                    shop_id: shopFilter ? Number(shopFilter) : undefined,
-                    entity_type: entityFilter || undefined,
-                    action: actionFilter || undefined,
-                  })
-                  .then(() => toast.success(t.settings.downloadSuccess))
-                  .catch((err) =>
-                    toast.error(
-                      err instanceof ApiError && err.status < 500
-                        ? err.message
-                        : t.auth.serverError
-                    )
-                  );
-              }}
+              disabled={refreshing || loading}
+              onClick={() =>
+                void fetchLogs({
+                  shopId: shopFilter,
+                  entityType: entityFilter,
+                  action: actionFilter,
+                  from: dateFrom,
+                  to: dateTo,
+                  targetPage: page,
+                  isRefresh: true,
+                })
+              }
             >
-              <Download className="w-4 h-4" aria-hidden="true" />
-              <span>{t.settings.exportCsvButton}</span>
+              <RefreshCw
+                className={refreshing ? 'w-4 h-4 animate-spin' : 'w-4 h-4'}
+                aria-hidden="true"
+              />
+              <span>{t.auditLogs.refreshButton}</span>
             </Button>
-          ) : null}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            pill={false}
-            disabled={refreshing || loading}
-            onClick={() =>
-              void fetchLogs({
-                shopId: shopFilter,
-                entityType: entityFilter,
-                action: actionFilter,
-                from: dateFrom,
-                to: dateTo,
-                targetPage: page,
-                isRefresh: true,
-              })
-            }
-          >
-            <RefreshCw
-              className={refreshing ? 'w-4 h-4 animate-spin' : 'w-4 h-4'}
-              aria-hidden="true"
-            />
-            <span>{t.auditLogs.refreshButton}</span>
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm items-end">
@@ -336,8 +386,71 @@ export default function AuditLogsPage() {
 
       {error ? <AlertBanner variant="error" message={error} /> : null}
 
-      {/* Table */}
-      <div className="rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden flex flex-col gap-3">
+        {loading ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.auth.loadingSession}</Typography>
+          </Card>
+        ) : logs.length === 0 ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.auditLogs.emptyList}</Typography>
+          </Card>
+        ) : (
+          logs.map((log) => (
+            <div
+              key={log.id}
+              className="rounded-[12px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Avatar
+                    name={log.user?.name ?? t.auditLogs.systemActor}
+                    size="sm"
+                    tone="primary"
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-label-md font-medium truncate">
+                      {log.user?.name ?? t.auditLogs.systemActor}
+                    </span>
+                    <span className="text-body-sm text-on-surface-variant tabular-nums">
+                      {formatDateTime(log.created_at, log.shop?.timezone || defaultTz, locale)}
+                    </span>
+                  </div>
+                </div>
+                <Badge variant={actionBadgeVariant(log.action)}>
+                  {formatActionLabel(log.action, locale)}
+                </Badge>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant text-body-sm">
+                <span className="truncate">
+                  <strong className="text-on-surface">
+                    {formatEntityLabel(log.entity_type, locale)}
+                  </strong>
+                  {log.entity_id ? (
+                    <span className="text-on-surface-variant"> #{log.entity_id}</span>
+                  ) : null}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  pill={false}
+                  onClick={() => setSelectedLog(log)}
+                  className="shrink-0"
+                >
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t.auditLogs.viewDiffButton}</span>
+                </Button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Table (>= md) */}
+      <div className="hidden md:block rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[780px]">
           <thead>
             <tr className="border-b border-outline-variant text-body-sm text-on-surface-variant">
@@ -377,13 +490,13 @@ export default function AuditLogsPage() {
                   <td className="px-gutter-md py-3">
                     <div className="flex items-center gap-2 min-w-0">
                       <Avatar
-                        name={log.user?.name ?? 'System'}
+                        name={log.user?.name ?? t.auditLogs.systemActor}
                         size="sm"
                         tone="primary"
                       />
                       <div className="flex flex-col min-w-0">
                         <span className="text-label-md font-medium truncate">
-                          {log.user?.name ?? 'System'}
+                          {log.user?.name ?? t.auditLogs.systemActor}
                         </span>
                         <span className="text-body-sm text-on-surface-variant truncate">
                           {log.user?.email ?? ''}
@@ -393,11 +506,13 @@ export default function AuditLogsPage() {
                   </td>
                   <td className="px-gutter-md py-3">
                     <Badge variant={actionBadgeVariant(log.action)}>
-                      {log.action}
+                      {formatActionLabel(log.action, locale)}
                     </Badge>
                   </td>
                   <td className="px-gutter-md py-3 text-body-sm">
-                    <span className="font-medium text-on-surface">{log.entity_type}</span>
+                    <span className="font-medium text-on-surface">
+                      {formatEntityLabel(log.entity_type, locale)}
+                    </span>
                     {log.entity_id ? (
                       <span className="text-on-surface-variant"> #{log.entity_id}</span>
                     ) : null}
@@ -464,14 +579,14 @@ export default function AuditLogsPage() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-[680px] max-h-[85dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+          <Card className="w-full max-w-[680px] max-h-[85dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Typography variant="headline-sm" as="h2">
                   {t.auditLogs.diffModalTitle}
                 </Typography>
                 <Badge variant={actionBadgeVariant(selectedLog.action)}>
-                  {selectedLog.action}
+                  {formatActionLabel(selectedLog.action, locale)}
                 </Badge>
               </div>
               <button
@@ -486,10 +601,12 @@ export default function AuditLogsPage() {
 
             <div className="text-body-sm text-on-surface-variant flex flex-wrap gap-x-4 gap-y-1">
               <span>
-                <strong className="text-on-surface">{selectedLog.entity_type}</strong>
+                <strong className="text-on-surface">
+                  {formatEntityLabel(selectedLog.entity_type, locale)}
+                </strong>
                 {selectedLog.entity_id ? ` #${selectedLog.entity_id}` : ''}
               </span>
-              <span>{selectedLog.user?.name ?? 'System'}</span>
+              <span>{selectedLog.user?.name ?? t.auditLogs.systemActor}</span>
               <span>
                 {formatDateTime(
                   selectedLog.created_at,

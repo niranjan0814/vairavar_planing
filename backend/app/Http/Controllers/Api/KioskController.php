@@ -27,7 +27,7 @@ class KioskController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No active shop is available for the counter kiosk.',
+                'message' => __('messages.kiosk.no_active_shop'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -174,33 +174,33 @@ class KioskController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No active shop is available for the counter kiosk.',
+                'message' => __('messages.kiosk.no_active_shop'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $targetUser = User::with('role.permissions')->findOrFail($validated['user_id']);
         if ((int) $targetUser->shop_id !== (int) $shop->id) {
             return response()->json([
-                'message' => 'Forbidden. Target employee does not belong to this shop.',
+                'message' => __('messages.kiosk.forbidden_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
         if (! $targetUser->is_active) {
             return response()->json([
-                'message' => 'Cannot clock in/out an inactive user.',
+                'message' => __('messages.kiosk.inactive_user'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($targetUser->hasPermission('clockin.bypass')) {
             return response()->json([
-                'message' => 'Users with clock-in bypass permission do not need to clock in.',
+                'message' => __('messages.kiosk.bypass_no_clock'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if (! empty($targetUser->kiosk_pin_hash)) {
             if (empty($validated['pin']) || ! Hash::check($validated['pin'], $targetUser->kiosk_pin_hash)) {
                 return response()->json([
-                    'message' => 'Invalid 4-digit PIN.',
+                    'message' => __('messages.kiosk.invalid_pin'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
@@ -407,21 +407,21 @@ class KioskController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No active shop is available for the counter kiosk.',
+                'message' => __('messages.kiosk.no_active_shop'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $targetUser = User::with('role.permissions')->findOrFail($validated['user_id']);
         if ((int) $targetUser->shop_id !== (int) $shop->id) {
             return response()->json([
-                'message' => 'Forbidden. Target employee does not belong to this shop.',
+                'message' => __('messages.kiosk.forbidden_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
         if (! empty($targetUser->kiosk_pin_hash)) {
             if (empty($validated['pin']) || ! Hash::check($validated['pin'], $targetUser->kiosk_pin_hash)) {
                 return response()->json([
-                    'message' => 'Invalid 4-digit PIN.',
+                    'message' => __('messages.kiosk.invalid_pin'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
@@ -435,7 +435,7 @@ class KioskController extends Controller
 
         if (! $openEntry) {
             return response()->json([
-                'message' => 'No active clock-in found for this employee.',
+                'message' => __('messages.kiosk.no_active_entry'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 

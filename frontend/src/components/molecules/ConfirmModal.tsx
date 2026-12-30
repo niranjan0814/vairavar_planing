@@ -59,7 +59,7 @@ export function ConfirmModal({
       />
 
       {/* Dialog Card */}
-      <div className="relative z-10 w-full max-w-[420px] rounded-[24px] bg-surface border border-outline-variant shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <div className="relative z-10 w-full max-w-[420px] rounded-[14px] bg-surface border border-outline-variant shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-start justify-between gap-gutter-sm">
           <div
             className={cn(

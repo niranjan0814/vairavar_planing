@@ -75,13 +75,13 @@ class ShopController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
-            'timezone' => ['sometimes', 'string', 'max:64'],
+            'timezone' => ['sometimes', 'timezone'],
             'max_weekly_hours' => ['sometimes', 'integer', 'min:1', 'max:168'],
             'max_weekly_days' => ['sometimes', 'integer', 'min:1', 'max:7'],
             'qr_rotation_seconds' => ['sometimes', 'integer', 'min:15', 'max:300'],
             'manager_name' => ['nullable', 'required_with:manager_email', 'string', 'max:255'],
             'manager_email' => ['nullable', 'required_with:manager_name', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'manager_phone' => ['nullable', 'string', 'max:50'],
+            'manager_phone' => ['nullable', 'string', 'max:50', 'regex:/^[0-9+\-\s()]{6,20}$/'],
         ]);
 
         $hasManager = ! empty($validated['manager_name']) && ! empty($validated['manager_email']);
@@ -161,7 +161,7 @@ class ShopController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
-            'timezone' => ['sometimes', 'string', 'max:64'],
+            'timezone' => ['sometimes', 'timezone'],
             'max_weekly_hours' => ['sometimes', 'integer', 'min:1', 'max:168'],
             'max_weekly_days' => ['sometimes', 'integer', 'min:1', 'max:7'],
             'qr_rotation_seconds' => ['sometimes', 'integer', 'min:15', 'max:300'],

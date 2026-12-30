@@ -28,13 +28,13 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             return response()->json([
-                'message' => 'Invalid email or password.',
+                'message' => __('messages.auth.invalid_credentials'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if (! $user->is_active) {
             return response()->json([
-                'message' => 'Your account has been deactivated. Please contact your manager.',
+                'message' => __('messages.auth.account_deactivated'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -63,7 +63,35 @@ class AuthController extends Controller
         }
 
         return response()->json([
-            'message' => 'Logged out successfully.',
+            'message' => __('messages.auth.logged_out'),
+        ]);
+    }
+
+    public function updateAvatar(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'avatar_url' => ['nullable', 'string', 'max:524288'],
+        ]);
+
+        $avatarUrl = $validated['avatar_url'] ?? null;
+
+        if ($avatarUrl !== null && ! preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+\/=]+$/', $avatarUrl)) {
+            return response()->json([
+                'message' => app()->getLocale() === 'fr'
+                    ? 'Format d’image invalide (JPEG, PNG ou WebP requis).'
+                    : 'Invalid image format (JPEG, PNG, or WebP required).',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $user = $request->user();
+        $user->forceFill(['avatar_url' => $avatarUrl])->save();
+        $user->load(['role.permissions', 'shop']);
+
+        return response()->json([
+            'user' => new UserResource($user),
+            'message' => app()->getLocale() === 'fr'
+                ? ($avatarUrl ? 'Photo de profil mise à jour.' : 'Photo de profil supprimée.')
+                : ($avatarUrl ? 'Profile photo updated.' : 'Profile photo removed.'),
         ]);
     }
 

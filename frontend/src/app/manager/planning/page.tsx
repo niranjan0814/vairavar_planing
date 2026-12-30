@@ -40,6 +40,13 @@ import {
   type ShopRecord,
 } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
+import {
+  calcShiftDurationMinutes,
+  extractApiErrors,
+  isValidInteger,
+  isValidTimeHHMM,
+  type FieldErrors,
+} from '@/lib/validation';
 import { cn } from '@/lib/utils';
 
 // ---------- Timezone & ISO week helpers ----------
@@ -149,6 +156,13 @@ export default function TeamPlanningPage() {
   const [selectedShopId, setSelectedShopId] = React.useState('');
   const [employees, setEmployees] = React.useState<AuthUser[]>([]);
   const [shifts, setShifts] = React.useState<ShiftRecord[]>([]);
+  const [monthlySummaries, setMonthlySummaries] = React.useState<
+    Array<{
+      month: string;
+      totals: Record<string, number>;
+      openTotal: number;
+    }>
+  >([]);
   const [templates, setTemplates] = React.useState<ShiftTemplateRecord[]>([]);
   const [weekMonday, setWeekMonday] = React.useState<Date | null>(null);
   const [todayLocalKey, setTodayLocalKey] = React.useState('');
@@ -173,6 +187,26 @@ export default function TeamPlanningPage() {
   const [tplPosition, setTplPosition] = React.useState('Kitchen');
   const [tplNotes, setTplNotes] = React.useState('');
   const [savingTpl, setSavingTpl] = React.useState(false);
+  const [shiftErrors, setShiftErrors] = React.useState<FieldErrors>({});
+  const [tplErrors, setTplErrors] = React.useState<FieldErrors>({});
+
+  function clearShiftError(field: string) {
+    setShiftErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function clearTplError(field: string) {
+    setTplErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
   const [pendingDeleteTemplate, setPendingDeleteTemplate] =
     React.useState<ShiftTemplateRecord | null>(null);
   const [deletingTpl, setDeletingTpl] = React.useState(false);
@@ -195,6 +229,8 @@ export default function TeamPlanningPage() {
   const [pendingDelete, setPendingDelete] = React.useState<ShiftRecord | null>(null);
   const [deleting, setDeleting] = React.useState(false);
   const [confirmCopyOpen, setConfirmCopyOpen] = React.useState(false);
+  const [copySourceWeek, setCopySourceWeek] = React.useState('');
+  const [copyScope, setCopyScope] = React.useState('all');
   const [copying, setCopying] = React.useState(false);
   const [confirmPublishOpen, setConfirmPublishOpen] = React.useState(false);
   const [publishing, setPublishing] = React.useState(false);
@@ -216,9 +252,12 @@ export default function TeamPlanningPage() {
       shopIdNum?: number
     ) => {
       const weekStr = toIsoWeek(monday);
+      const startMonth = formatDateKeyUtc(monday).slice(0, 7);
+      const endMonth = formatDateKeyUtc(addDaysUtc(monday, 6)).slice(0, 7);
+      const monthsToFetch = startMonth === endMonth ? [startMonth] : [startMonth, endMonth];
       const canViewUsers = hasPermission(currentUser, 'users.view');
       try {
-        const [shiftRes, userRes, tplRes] = await Promise.all([
+        const [shiftRes, userRes, tplRes, monthResults] = await Promise.all([
           shiftsApi.list({
             shop_id: shopIdNum,
             week: weekStr,
@@ -227,9 +266,26 @@ export default function TeamPlanningPage() {
             ? usersApi.list(shopIdNum ? { shop_id: shopIdNum } : undefined)
             : Promise.resolve(null),
           shiftTemplatesApi.list(shopIdNum).catch(() => ({ data: [] })),
+          Promise.all(
+            monthsToFetch.map((m) =>
+              shiftsApi
+                .monthlyTotals({ shop_id: shopIdNum, month: m })
+                .then((res) => ({
+                  month: m,
+                  totals: res.totals,
+                  openTotal: res.open_total_minutes,
+                }))
+                .catch(() => ({
+                  month: m,
+                  totals: {},
+                  openTotal: 0,
+                }))
+            )
+          ),
         ]);
         setShifts(shiftRes.data);
         setTemplates(tplRes.data);
+        setMonthlySummaries(monthResults);
         if (userRes) {
           setEmployees(
             userRes.data.filter(
@@ -330,12 +386,20 @@ export default function TeamPlanningPage() {
       month: '2-digit',
       timeZone: 'UTC',
     });
+    const monthFmt = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+      month: 'short',
+      timeZone: 'UTC',
+    });
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDaysUtc(weekMonday, i);
+      const dateKey = formatDateKeyUtc(d);
+      const isMonthStart = i > 0 && dateKey.endsWith('-01');
       return {
-        dateKey: formatDateKeyUtc(d),
+        dateKey,
         shortDay: dayFmt.format(d),
         shortDate: numFmt.format(d),
+        shortMonth: monthFmt.format(d),
+        isMonthStart,
       };
     });
   }, [weekMonday, locale]);
@@ -417,6 +481,7 @@ export default function TeamPlanningPage() {
   const canEdit = hasPermission(user, 'shifts.edit');
   const canDelete = hasPermission(user, 'shifts.delete');
   const canPublish = hasPermission(user, 'shifts.publish');
+  const canManageOpen = hasPermission(user, 'open_shifts.manage');
   const isPastWeek =
     Boolean(todayLocalKey) &&
     weekDays.length > 0 &&
@@ -566,14 +631,43 @@ export default function TeamPlanningPage() {
     setTplLabel(tpl.label ?? '');
     setTplPosition(tpl.position ?? '');
     setTplNotes(tpl.notes ?? '');
+    setTplErrors({});
   }
 
   async function handleSaveTemplate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!tplName.trim() || !tplStart || !tplEnd) {
-      toast.error(t.auth.validationError);
+    const errs: FieldErrors = {};
+    if (!tplName.trim()) {
+      errs.name = t.validation.required;
+    } else if (tplName.trim().length < 2) {
+      errs.name = t.validation.minLength.replace('{min}', '2');
+    } else if (tplName.trim().length > 100) {
+      errs.name = t.validation.maxLength.replace('{max}', '100');
+    }
+    if (!isValidTimeHHMM(tplStart)) {
+      errs.start_time = t.validation.invalidTime;
+    }
+    if (!isValidTimeHHMM(tplEnd)) {
+      errs.end_time = t.validation.invalidTime;
+    } else if (tplEnd === tplStart) {
+      errs.end_time = t.validation.endSameAsStart;
+    }
+    if (!isValidInteger(tplBreak || '0', 0, 480)) {
+      errs.break_minutes = t.validation.invalidIntegerRange
+        .replace('{min}', '0')
+        .replace('{max}', '480');
+    } else if (isValidTimeHHMM(tplStart) && isValidTimeHHMM(tplEnd) && tplEnd !== tplStart) {
+      const dur = calcShiftDurationMinutes(tplStart, tplEnd);
+      if (Number(tplBreak || '0') >= dur) {
+        errs.break_minutes = t.validation.breakExceedsDuration;
+      }
+    }
+    if (Object.keys(errs).length > 0) {
+      setTplErrors(errs);
       return;
     }
+    setTplErrors({});
+
     setSavingTpl(true);
     try {
       const payload = {
@@ -596,6 +690,10 @@ export default function TeamPlanningPage() {
       const tplRes = await shiftTemplatesApi.list(shopIdParam);
       setTemplates(tplRes.data);
     } catch (err) {
+      const apiErrs = extractApiErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setTplErrors(apiErrs);
+      }
       toast.error(
         err instanceof ApiError && err.status < 500
           ? err.message
@@ -632,13 +730,34 @@ export default function TeamPlanningPage() {
 
   async function handleSaveShift(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!formUserId || !formDate || !formStart || !formEnd) {
-      toast.error(t.auth.validationError);
-      return;
+    const errs: FieldErrors = {};
+    if (!formUserId) {
+      errs.user_id = t.validation.required;
+    }
+    if (!formDate) {
+      errs.date = t.validation.required;
+    } else if (todayLocalKey && formDate < todayLocalKey) {
+      errs.date = t.teamPlanning.pastDateError;
+    }
+    if (!isValidTimeHHMM(formStart)) {
+      errs.start_time = t.validation.invalidTime;
+    }
+    if (!isValidTimeHHMM(formEnd)) {
+      errs.end_time = t.validation.invalidTime;
+    } else if (formEnd === formStart) {
+      errs.end_time = t.validation.endSameAsStart;
+    }
+    if (!isValidInteger(formBreak || '0', 0, 480)) {
+      errs.break_minutes = t.validation.invalidIntegerRange
+        .replace('{min}', '0')
+        .replace('{max}', '480');
+    }
+    if (formNotes.trim().length > 500) {
+      errs.notes = t.validation.maxLength.replace('{max}', '500');
     }
 
-    if (todayLocalKey && formDate < todayLocalKey) {
-      toast.error(t.teamPlanning.pastDateError);
+    if (Object.keys(errs).length > 0) {
+      setShiftErrors(errs);
       return;
     }
 
@@ -657,17 +776,18 @@ export default function TeamPlanningPage() {
     const breakMins = Math.max(0, Number(formBreak) || 0);
 
     if (grossMinutes <= 0) {
-      toast.error(t.teamPlanning.timeValidationError);
+      setShiftErrors({ end_time: t.teamPlanning.timeValidationError });
       return;
     }
     if (grossMinutes > 840) {
-      toast.error(t.teamPlanning.maxDurationError);
+      setShiftErrors({ end_time: t.teamPlanning.maxDurationError });
       return;
     }
     if (breakMins >= grossMinutes) {
-      toast.error(t.teamPlanning.breakDurationError);
+      setShiftErrors({ break_minutes: t.teamPlanning.breakDurationError });
       return;
     }
+    setShiftErrors({});
 
     setSaving(true);
     try {
@@ -709,6 +829,10 @@ export default function TeamPlanningPage() {
       setEditingShift(null);
       if (user && weekMonday) await loadWeekData(user, weekMonday, shopIdParam);
     } catch (err) {
+      const apiErrs = extractApiErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setShiftErrors(apiErrs);
+      }
       toast.error(
         err instanceof ApiError && err.status < 500
           ? err.message
@@ -739,15 +863,64 @@ export default function TeamPlanningPage() {
     }
   }
 
+  const copySourceWeekOptions = React.useMemo(() => {
+    if (!weekMonday) return [];
+    const fmt = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
+    return Array.from({ length: 8 }, (_, idx) => {
+      const weeksBack = idx + 1;
+      const srcMon = addDaysUtc(weekMonday, -7 * weeksBack);
+      const srcSun = addDaysUtc(srcMon, 6);
+      const code = toIsoWeek(srcMon);
+      const weekNum = code.split('-W')[1];
+      return {
+        value: code,
+        label: `${t.teamPlanning.weekPrefix} ${weekNum} (${fmt.format(srcMon)} – ${fmt.format(srcSun)})`,
+      };
+    });
+  }, [weekMonday, locale, t.teamPlanning.weekPrefix]);
+
+  const copyScopeOptions = React.useMemo(
+    () => [
+      { value: 'all', label: t.teamPlanning.copyScopeAll },
+      ...(canManageOpen
+        ? [{ value: 'open', label: t.teamPlanning.copyScopeOpenOnly }]
+        : []),
+      ...displayEmployees.map((e) => ({
+        value: String(e.id),
+        label: e.name,
+      })),
+    ],
+    [
+      canManageOpen,
+      displayEmployees,
+      t.teamPlanning.copyScopeAll,
+      t.teamPlanning.copyScopeOpenOnly,
+    ]
+  );
+
+  function openCopyWeekModal() {
+    if (!weekMonday) return;
+    setCopySourceWeek(toIsoWeek(addDaysUtc(weekMonday, -7)));
+    setCopyScope('all');
+    setConfirmCopyOpen(true);
+  }
+
   async function confirmCopyWeek() {
     if (!weekMonday || !isoWeek) return;
+    const sourceWeek = copySourceWeek || toIsoWeek(addDaysUtc(weekMonday, -7));
     setCopying(true);
     try {
-      const prevWeek = toIsoWeek(addDaysUtc(weekMonday, -7));
       const res = await shiftsApi.copyWeek({
         shop_id: isSuperAdmin ? shopIdParam : undefined,
-        source_week: prevWeek,
+        source_week: sourceWeek,
         target_week: isoWeek,
+        open_only: copyScope === 'open' ? true : undefined,
+        user_id:
+          copyScope !== 'all' && copyScope !== 'open' ? Number(copyScope) : undefined,
       });
       setConfirmCopyOpen(false);
       if (res.copied === 0) {
@@ -805,13 +978,15 @@ export default function TeamPlanningPage() {
 
   const employeeOptions = React.useMemo(
     () => [
-      { value: OPEN_SHIFT_VALUE, label: t.teamPlanning.openShiftOption },
+      ...(canManageOpen
+        ? [{ value: OPEN_SHIFT_VALUE, label: t.teamPlanning.openShiftOption }]
+        : []),
       ...employees.map((e) => ({
         value: String(e.id),
         label: e.name,
       })),
     ],
-    [employees, t.teamPlanning.openShiftOption]
+    [canManageOpen, employees, t.teamPlanning.openShiftOption]
   );
 
   const templateOptions = React.useMemo(
@@ -832,6 +1007,40 @@ export default function TeamPlanningPage() {
       { value: 'published', label: t.teamPlanning.statusPublished },
     ],
     [t.teamPlanning.statusDraft, t.teamPlanning.statusPublished]
+  );
+
+  const translateShiftMeta = React.useCallback(
+    (value: string | null | undefined): string => {
+      if (!value) return '';
+      if (value === 'Open') return t.teamPlanning.labelOpen;
+      if (value === 'Close') return t.teamPlanning.labelClose;
+      if (value === 'Extra') return t.teamPlanning.labelExtra;
+      if (value === 'Kitchen') return t.teamPlanning.positionKitchen;
+      if (value === 'Cashier') return t.teamPlanning.positionCashier;
+      if (value === 'Service') return t.teamPlanning.positionService;
+      return value;
+    },
+    [
+      t.teamPlanning.labelOpen,
+      t.teamPlanning.labelClose,
+      t.teamPlanning.labelExtra,
+      t.teamPlanning.positionKitchen,
+      t.teamPlanning.positionCashier,
+      t.teamPlanning.positionService,
+    ]
+  );
+
+  const formatShortMonthLabel = React.useCallback(
+    (monthKey: string) => {
+      const [y, m] = monthKey.split('-').map(Number);
+      const d = new Date(Date.UTC(y, m - 1, 15));
+      const raw = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+        month: 'short',
+        timeZone: 'UTC',
+      }).format(d);
+      return raw.charAt(0).toUpperCase() + raw.slice(1);
+    },
+    [locale]
   );
 
   const labelOptions = React.useMemo(() => {
@@ -908,7 +1117,7 @@ export default function TeamPlanningPage() {
               variant="outline"
               size="md"
               pill={false}
-              onClick={() => setConfirmCopyOpen(true)}
+              onClick={openCopyWeekModal}
               disabled={loading || !isoWeek || isPastWeek}
             >
               <Copy className="w-4 h-4" aria-hidden="true" />
@@ -972,13 +1181,13 @@ export default function TeamPlanningPage() {
 
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <div className="rounded-[20px] bg-secondary text-on-secondary p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-secondary text-on-secondary p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-secondary/75">
             {t.teamPlanning.statTotalShifts}
           </span>
           <span className="text-headline-md tabular-nums">{stats.total}</span>
         </div>
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.teamPlanning.statDraft}
           </span>
@@ -986,7 +1195,7 @@ export default function TeamPlanningPage() {
             {stats.drafts}
           </span>
         </div>
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.teamPlanning.statPublished}
           </span>
@@ -994,7 +1203,7 @@ export default function TeamPlanningPage() {
             {stats.published}
           </span>
         </div>
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.teamPlanning.statTotalHours}
           </span>
@@ -1007,7 +1216,7 @@ export default function TeamPlanningPage() {
       {error ? <AlertBanner variant="error" message={error} /> : null}
 
       {/* Desktop Weekly Grid (>= lg) */}
-      <div className="hidden lg:block rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+      <div className="hidden lg:block rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
         <table className="w-full border-collapse text-left min-w-[980px]">
           <thead>
             <tr className="border-b border-outline-variant text-body-sm text-on-surface-variant">
@@ -1017,9 +1226,17 @@ export default function TeamPlanningPage() {
               {weekDays.map((day) => (
                 <th
                   key={day.dateKey}
-                  className="px-2 py-gutter-sm font-medium text-center border-l border-outline-variant"
+                  className={cn(
+                    'px-2 py-gutter-sm font-medium text-center border-l border-outline-variant',
+                    day.isMonthStart && 'border-l-2 border-l-primary'
+                  )}
                 >
-                  <div className="flex flex-col items-center">
+                  <div className="flex flex-col items-center gap-0.5">
+                    {day.isMonthStart ? (
+                      <span className="text-[10px] leading-none font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">
+                        {day.shortMonth}
+                      </span>
+                    ) : null}
                     <span className="capitalize text-on-surface font-semibold">
                       {day.shortDay}
                     </span>
@@ -1042,7 +1259,8 @@ export default function TeamPlanningPage() {
               </tr>
             ) : (
               <>
-                {/* Pinned Open Shifts Row */}
+                {/* Pinned Open Shifts Row (permission-gated: open_shifts.manage) */}
+                {canManageOpen ? (
                 <tr className="border-b border-outline-variant align-top bg-primary/5">
                   <td className="sticky left-0 z-10 bg-surface px-gutter-md py-3 shadow-[1px_0_0_0_var(--color-outline-variant)]">
                     <div className="flex items-center gap-2.5">
@@ -1078,6 +1296,7 @@ export default function TeamPlanningPage() {
                         }}
                         className={cn(
                           'p-1.5 border-l border-outline-variant min-w-[110px] transition-colors',
+                          day.isMonthStart && 'border-l-2 border-l-primary',
                           isDropTarget && 'bg-primary/15 ring-2 ring-inset ring-primary/70'
                         )}
                       >
@@ -1140,8 +1359,9 @@ export default function TeamPlanningPage() {
                                 </div>
                               </div>
                               <div className="text-[11px] text-on-surface-variant truncate">
-                                {[s.position, s.label].filter(Boolean).join(' • ') ||
-                                  t.teamPlanning.openShiftBadge}
+                                {[translateShiftMeta(s.position), translateShiftMeta(s.label)]
+                                  .filter(Boolean)
+                                  .join(' • ') || t.teamPlanning.openShiftBadge}
                               </div>
                               <div className="text-[10px] font-medium text-primary mt-0.5">
                                 {s.status === 'published'
@@ -1167,12 +1387,25 @@ export default function TeamPlanningPage() {
                     );
                   })}
 
-                  <td className="sticky right-0 z-10 bg-surface px-gutter-md py-3 text-right font-semibold tabular-nums shadow-[-1px_0_0_0_var(--color-outline-variant)]">
-                    {formatHours(
-                      openShifts.reduce((acc, s) => acc + s.duration_minutes, 0)
-                    )}
+                  <td className="sticky right-0 z-10 bg-surface px-gutter-md py-3 text-right tabular-nums shadow-[-1px_0_0_0_var(--color-outline-variant)]">
+                    <div className="flex flex-col items-end leading-tight gap-0.5">
+                      <span className="font-semibold text-label-md">
+                        {formatHours(
+                          openShifts.reduce((acc, s) => acc + s.duration_minutes, 0)
+                        )}
+                      </span>
+                      {monthlySummaries.map((ms) => (
+                        <span
+                          key={ms.month}
+                          className="text-[11px] text-on-surface-variant whitespace-nowrap"
+                        >
+                          {formatShortMonthLabel(ms.month)}: {formatHours(ms.openTotal)}
+                        </span>
+                      ))}
+                    </div>
                   </td>
                 </tr>
+                ) : null}
 
                 {displayEmployees.length === 0 ? (
                   <tr>
@@ -1226,6 +1459,7 @@ export default function TeamPlanningPage() {
                           }}
                           className={cn(
                             'p-1.5 border-l border-outline-variant min-w-[110px] transition-colors',
+                            day.isMonthStart && 'border-l-2 border-l-primary',
                             isDropTarget && 'bg-primary/15 ring-2 ring-inset ring-primary/70'
                           )}
                         >
@@ -1267,7 +1501,7 @@ export default function TeamPlanningPage() {
                                   <div className="flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
                                     {s.has_time_entries ? (
                                       <span
-                                        title="Locked — shift has clock-in records"
+                                        title={t.teamPlanning.lockedShiftTooltip}
                                         className="p-0.5 opacity-75"
                                       >
                                         <Lock className="w-3 h-3" aria-hidden="true" />
@@ -1312,7 +1546,9 @@ export default function TeamPlanningPage() {
                                         : 'text-on-surface-variant'
                                     )}
                                   >
-                                    {[s.label, s.position].filter(Boolean).join(' • ')}
+                                    {[translateShiftMeta(s.label), translateShiftMeta(s.position)]
+                                      .filter(Boolean)
+                                      .join(' • ')}
                                   </div>
                                 ) : null}
                               </div>
@@ -1335,9 +1571,20 @@ export default function TeamPlanningPage() {
                     })}
 
                     <td className="sticky right-0 z-10 bg-surface px-gutter-md py-3 text-right shadow-[-1px_0_0_0_var(--color-outline-variant)]">
-                      <Typography variant="label-md" as="span" className="tabular-nums">
-                        {formatHours(empTotalMins)}
-                      </Typography>
+                      <div className="flex flex-col items-end leading-tight tabular-nums gap-0.5">
+                        <Typography variant="label-md" as="span" className="font-semibold">
+                          {formatHours(empTotalMins)}
+                        </Typography>
+                        {monthlySummaries.map((ms) => (
+                          <span
+                            key={ms.month}
+                            className="text-[11px] text-on-surface-variant whitespace-nowrap"
+                          >
+                            {formatShortMonthLabel(ms.month)}:{' '}
+                            {formatHours(ms.totals[String(emp.id)] ?? 0)}
+                          </span>
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -1357,7 +1604,7 @@ export default function TeamPlanningPage() {
             (s) => getLocalDateKey(s.start_at, tz) === day.dateKey
           );
           return (
-            <Card key={day.dateKey} className="p-gutter-md rounded-[20px] gap-gutter-sm">
+            <Card key={day.dateKey} className="p-gutter-md rounded-[14px] gap-gutter-sm">
               <div className="flex items-center justify-between gap-2">
                 <Typography variant="title-md" as="h3" className="capitalize">
                   {day.shortDay} {day.shortDate}
@@ -1398,7 +1645,7 @@ export default function TeamPlanningPage() {
                           <span className="text-body-sm text-on-surface-variant tabular-nums">
                             {getLocalTimeHHMM(s.start_at, tz)}–
                             {getLocalTimeHHMM(s.end_at, tz)}
-                            {s.position ? ` • ${s.position}` : ''}
+                            {s.position ? ` • ${translateShiftMeta(s.position)}` : ''}
                           </span>
                         </div>
                       </div>
@@ -1413,7 +1660,7 @@ export default function TeamPlanningPage() {
                         </Badge>
                         {s.has_time_entries ? (
                           <span
-                            title="Locked — shift has clock-in records"
+                            title={t.teamPlanning.lockedShiftTooltip}
                             className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-outline-variant text-on-surface-variant"
                           >
                             <Lock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1459,7 +1706,7 @@ export default function TeamPlanningPage() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-[520px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+          <Card className="w-full max-w-[520px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <Typography variant="headline-sm" as="h2">
                 {editingShift
@@ -1476,7 +1723,7 @@ export default function TeamPlanningPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveShift} className="flex flex-col gap-gutter-md">
+            <form onSubmit={handleSaveShift} noValidate className="flex flex-col gap-gutter-md">
               {!editingShift && templateOptions.length > 0 ? (
                 <SelectDropdown
                   id="shift-template"
@@ -1494,7 +1741,11 @@ export default function TeamPlanningPage() {
                 placeholder={t.teamPlanning.employeePlaceholder}
                 options={employeeOptions}
                 value={formUserId}
-                onChange={(val) => setFormUserId(val)}
+                error={shiftErrors.user_id}
+                onChange={(val) => {
+                  setFormUserId(val);
+                  clearShiftError('user_id');
+                }}
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
@@ -1504,7 +1755,11 @@ export default function TeamPlanningPage() {
                   locale={locale}
                   required
                   value={formDate}
-                  onChange={(val) => setFormDate(val)}
+                  error={shiftErrors.date}
+                  onChange={(val) => {
+                    setFormDate(val);
+                    clearShiftError('date');
+                  }}
                 />
 
                 <SelectDropdown
@@ -1518,7 +1773,7 @@ export default function TeamPlanningPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-gutter-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
                 <FormField
                   id="shift-start"
                   type="time"
@@ -1526,7 +1781,11 @@ export default function TeamPlanningPage() {
                   required
                   pill={false}
                   value={formStart}
-                  onChange={(e) => setFormStart(e.target.value)}
+                  error={shiftErrors.start_time}
+                  onChange={(e) => {
+                    setFormStart(e.target.value);
+                    clearShiftError('start_time');
+                  }}
                   className="min-h-[46px] text-body-md bg-surface"
                 />
                 <FormField
@@ -1536,7 +1795,11 @@ export default function TeamPlanningPage() {
                   required
                   pill={false}
                   value={formEnd}
-                  onChange={(e) => setFormEnd(e.target.value)}
+                  error={shiftErrors.end_time}
+                  onChange={(e) => {
+                    setFormEnd(e.target.value);
+                    clearShiftError('end_time');
+                  }}
                   className="min-h-[46px] text-body-md bg-surface"
                 />
                 <SelectDropdown
@@ -1544,7 +1807,9 @@ export default function TeamPlanningPage() {
                   label={t.teamPlanning.breakLabel}
                   options={breakOptions}
                   value={formBreakMode}
+                  error={formBreakMode !== 'custom' ? shiftErrors.break_minutes : undefined}
                   onChange={(val) => {
+                    clearShiftError('break_minutes');
                     if (val === '0' || val === '5' || val === '30') {
                       setFormBreakMode(val);
                       setFormBreak(val);
@@ -1564,7 +1829,11 @@ export default function TeamPlanningPage() {
                   label={t.teamPlanning.breakCustomLabel}
                   pill={false}
                   value={formBreak}
-                  onChange={(e) => setFormBreak(e.target.value)}
+                  error={shiftErrors.break_minutes}
+                  onChange={(e) => {
+                    setFormBreak(e.target.value);
+                    clearShiftError('break_minutes');
+                  }}
                   className="min-h-[46px] text-body-md bg-surface max-w-[200px]"
                 />
               ) : null}
@@ -1594,7 +1863,11 @@ export default function TeamPlanningPage() {
                 placeholder={t.teamPlanning.notesPlaceholder}
                 pill={false}
                 value={formNotes}
-                onChange={(e) => setFormNotes(e.target.value)}
+                error={shiftErrors.notes}
+                onChange={(e) => {
+                  setFormNotes(e.target.value);
+                  clearShiftError('notes');
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
 
@@ -1629,7 +1902,7 @@ export default function TeamPlanningPage() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-[600px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+          <Card className="w-full max-w-[600px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <Typography variant="headline-sm" as="h2">
                 {t.teamPlanning.templatesModalTitle}
@@ -1646,7 +1919,8 @@ export default function TeamPlanningPage() {
 
             <form
               onSubmit={handleSaveTemplate}
-              className="flex flex-col gap-gutter-sm p-gutter-md rounded-[16px] border border-outline-variant bg-surface-container/40"
+              noValidate
+              className="flex flex-col gap-gutter-sm p-gutter-md rounded-[12px] border border-outline-variant bg-surface-container/40"
             >
               <FormField
                 id="tpl-name"
@@ -1655,11 +1929,15 @@ export default function TeamPlanningPage() {
                 required
                 pill={false}
                 value={tplName}
-                onChange={(e) => setTplName(e.target.value)}
+                error={tplErrors.name}
+                onChange={(e) => {
+                  setTplName(e.target.value);
+                  clearTplError('name');
+                }}
                 className="min-h-[42px] text-body-md bg-surface"
               />
 
-              <div className="grid grid-cols-3 gap-gutter-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
                 <FormField
                   id="tpl-start"
                   type="time"
@@ -1667,7 +1945,11 @@ export default function TeamPlanningPage() {
                   required
                   pill={false}
                   value={tplStart}
-                  onChange={(e) => setTplStart(e.target.value)}
+                  error={tplErrors.start_time}
+                  onChange={(e) => {
+                    setTplStart(e.target.value);
+                    clearTplError('start_time');
+                  }}
                   className="min-h-[42px] text-body-md bg-surface"
                 />
                 <FormField
@@ -1677,7 +1959,11 @@ export default function TeamPlanningPage() {
                   required
                   pill={false}
                   value={tplEnd}
-                  onChange={(e) => setTplEnd(e.target.value)}
+                  error={tplErrors.end_time}
+                  onChange={(e) => {
+                    setTplEnd(e.target.value);
+                    clearTplError('end_time');
+                  }}
                   className="min-h-[42px] text-body-md bg-surface"
                 />
                 <SelectDropdown
@@ -1685,7 +1971,9 @@ export default function TeamPlanningPage() {
                   label={t.teamPlanning.breakLabel}
                   options={breakOptions}
                   value={tplBreakMode}
+                  error={tplBreakMode !== 'custom' ? tplErrors.break_minutes : undefined}
                   onChange={(val) => {
+                    clearTplError('break_minutes');
                     if (val === '0' || val === '5' || val === '30') {
                       setTplBreakMode(val);
                       setTplBreak(val);
@@ -1705,12 +1993,16 @@ export default function TeamPlanningPage() {
                   label={t.teamPlanning.breakCustomLabel}
                   pill={false}
                   value={tplBreak}
-                  onChange={(e) => setTplBreak(e.target.value)}
+                  error={tplErrors.break_minutes}
+                  onChange={(e) => {
+                    setTplBreak(e.target.value);
+                    clearTplError('break_minutes');
+                  }}
                   className="min-h-[42px] text-body-md bg-surface max-w-[180px]"
                 />
               ) : null}
 
-              <div className="grid grid-cols-2 gap-gutter-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                 <SelectDropdown
                   id="tpl-label"
                   label={t.teamPlanning.labelField}
@@ -1833,17 +2125,78 @@ export default function TeamPlanningPage() {
         onCancel={() => setPendingDelete(null)}
       />
 
-      <ConfirmModal
-        open={confirmCopyOpen}
-        title={t.teamPlanning.confirmCopyTitle}
-        description={t.teamPlanning.confirmCopyDesc}
-        confirmLabel={copying ? t.teamPlanning.savingButton : t.teamPlanning.confirmCopyButton}
-        cancelLabel={t.teamPlanning.cancelButton}
-        loading={copying}
-        tone="warning"
-        onConfirm={confirmCopyWeek}
-        onCancel={() => setConfirmCopyOpen(false)}
-      />
+      {/* Copy Week Modal (Source Week Picker + Employee / Open Shifts Filter) */}
+      {confirmCopyOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-secondary/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <Card className="w-full max-w-[460px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-xl">
+            <div className="flex items-center justify-between gap-2">
+              <Typography variant="headline-sm" as="h2">
+                {t.teamPlanning.confirmCopyTitle}
+              </Typography>
+              <button
+                type="button"
+                onClick={() => setConfirmCopyOpen(false)}
+                aria-label={t.teamPlanning.cancelButton}
+                className="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-surface-container cursor-pointer"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-[12px] bg-surface-container px-3.5 py-2.5 text-body-sm text-on-surface-variant">
+              {t.teamPlanning.copyTargetHint}{' '}
+              <strong className="text-on-surface">
+                {weekNumberLabel} ({weekRangeLabel})
+              </strong>
+            </div>
+
+            <SelectDropdown
+              id="copy-source-week"
+              label={t.teamPlanning.copySourceWeekLabel}
+              options={copySourceWeekOptions}
+              value={copySourceWeek}
+              onChange={(val) => setCopySourceWeek(val)}
+            />
+
+            <SelectDropdown
+              id="copy-scope"
+              label={t.teamPlanning.copyScopeLabel}
+              options={copyScopeOptions}
+              value={copyScope}
+              onChange={(val) => setCopyScope(val)}
+            />
+
+            <Typography variant="body-sm" className="text-on-surface-variant">
+              {t.teamPlanning.confirmCopyDesc}
+            </Typography>
+
+            <div className="flex items-center justify-end gap-gutter-sm pt-1">
+              <Button
+                type="button"
+                variant="tertiary"
+                pill={false}
+                onClick={() => setConfirmCopyOpen(false)}
+              >
+                {t.teamPlanning.cancelButton}
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                pill={false}
+                disabled={copying || !copySourceWeek}
+                onClick={confirmCopyWeek}
+              >
+                {copying ? t.teamPlanning.savingButton : t.teamPlanning.confirmCopyButton}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
 
       <ConfirmModal
         open={confirmPublishOpen}

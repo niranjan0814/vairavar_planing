@@ -26,7 +26,7 @@ class SettingsController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No shop is assigned or available.',
+                'message' => __('messages.common.no_shop_assigned'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -56,7 +56,7 @@ class SettingsController extends Controller
         } else {
             if (isset($validated['shop_id']) && (int) $validated['shop_id'] !== (int) $actor->shop_id) {
                 return response()->json([
-                    'message' => 'Forbidden. You cannot update settings for another shop.',
+                    'message' => __('messages.settings.forbidden_other_shop'),
                 ], Response::HTTP_FORBIDDEN);
             }
             $shop = $actor->shop;
@@ -64,7 +64,7 @@ class SettingsController extends Controller
 
         if (! $shop) {
             return response()->json([
-                'message' => 'No shop is assigned or available.',
+                'message' => __('messages.common.no_shop_assigned'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -91,7 +91,7 @@ class SettingsController extends Controller
                 'timezone' => $shop->timezone ?: 'Europe/Paris',
                 'clock_in_grace_minutes' => $newValue,
             ],
-            'message' => 'Settings updated successfully.',
+            'message' => __('messages.settings.updated'),
         ]);
     }
 }

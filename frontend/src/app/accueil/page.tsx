@@ -138,7 +138,7 @@ export default function AccueilPage() {
               onClockIn={() => router.push('/scanner-qr')}
             />
           ) : (
-            <Card className="p-gutter-lg gap-1 rounded-[24px]">
+            <Card className="p-gutter-lg gap-1 rounded-[14px]">
               <Typography variant="title-md" as="h2">
                 {t.planning.noShiftTodayTitle}
               </Typography>

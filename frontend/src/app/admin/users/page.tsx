@@ -14,7 +14,7 @@ import {
   Typography,
   useToast,
 } from '@/components/atoms';
-import { ConfirmModal, FormField } from '@/components/molecules';
+import { ConfirmModal, FormField, PageHeader } from '@/components/molecules';
 import { AdminShell } from '@/components/templates';
 import { useI18n } from '@/i18n';
 import {
@@ -28,6 +28,14 @@ import {
   type ShopRecord,
 } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
+import {
+  extractApiErrors,
+  isValidDecimal,
+  isValidEmail,
+  isValidPhone,
+  isValidPin,
+  type FieldErrors,
+} from '@/lib/validation';
 
 export default function AdminUsersPage() {
   const { setLocale, t } = useI18n();
@@ -55,7 +63,17 @@ export default function AdminUsersPage() {
   const [contractHours, setContractHours] = React.useState('');
   const [hourlyRate, setHourlyRate] = React.useState('');
   const [kioskPin, setKioskPin] = React.useState('');
+  const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [saving, setSaving] = React.useState(false);
+
+  function clearFieldError(field: string) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
   const [togglingId, setTogglingId] = React.useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<AuthUser | null>(null);
   const [deleting, setDeleting] = React.useState(false);
@@ -225,6 +243,7 @@ export default function AdminUsersPage() {
     setContractHours('');
     setHourlyRate('');
     setKioskPin('');
+    setFieldErrors({});
     setFeedback(null);
     setShowForm(true);
   }
@@ -245,6 +264,7 @@ export default function AdminUsersPage() {
         : ''
     );
     setKioskPin('');
+    setFieldErrors({});
     setFeedback(null);
     setShowForm(true);
   }
@@ -253,15 +273,54 @@ export default function AdminUsersPage() {
     event.preventDefault();
     setFeedback(null);
 
-    if (!name.trim() || !email.trim() || !roleId) {
-      setFeedback({ variant: 'error', message: t.auth.validationError });
-      return;
+    const errs: FieldErrors = {};
+    if (!name.trim()) {
+      errs.name = t.validation.required;
+    } else if (name.trim().length < 2) {
+      errs.name = t.validation.minLength.replace('{min}', '2');
+    } else if (name.trim().length > 255) {
+      errs.name = t.validation.maxLength.replace('{max}', '255');
+    }
+
+    if (!email.trim()) {
+      errs.email = t.validation.required;
+    } else if (!isValidEmail(email)) {
+      errs.email = t.validation.invalidEmail;
+    }
+
+    if (phone.trim() && !isValidPhone(phone)) {
+      errs.phone = t.validation.invalidPhone;
+    }
+
+    if (!roleId) {
+      errs.role_id = t.validation.required;
     }
 
     if (requiresShop && !shopId) {
-      setFeedback({ variant: 'error', message: t.users.shopPlaceholder });
+      errs.shop_id = t.validation.shopRequiredForRole;
+    }
+
+    if (contractHours.trim() && !isValidDecimal(contractHours, 0, 168, 2)) {
+      errs.contract_hours = t.validation.invalidNumberRange
+        .replace('{min}', '0')
+        .replace('{max}', '168');
+    }
+
+    if (hourlyRate.trim() && !isValidDecimal(hourlyRate, 0, 500, 2)) {
+      errs.hourly_rate = t.validation.invalidNumberRange
+        .replace('{min}', '0')
+        .replace('{max}', '500');
+    }
+
+    if (kioskPin.trim() && !isValidPin(kioskPin)) {
+      errs.kiosk_pin = t.validation.invalidPin;
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
       return;
     }
+    setFieldErrors({});
 
     setSaving(true);
     try {
@@ -290,6 +349,10 @@ export default function AdminUsersPage() {
       setEditingUser(null);
       if (me) await loadAll(me);
     } catch (err) {
+      const apiErrs = extractApiErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setFieldErrors(apiErrs);
+      }
       const msg =
         err instanceof ApiError && err.status < 500
           ? err.message
@@ -352,27 +415,24 @@ export default function AdminUsersPage() {
   return (
     <AdminShell user={me}>
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-        <div className="flex flex-col gap-1">
-          <Typography variant="headline-lg" as="h1">
-            {t.users.title}
-          </Typography>
-          <Typography variant="body-md">{t.users.subtitle}</Typography>
-        </div>
-
-        {canCreate ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            pill={false}
-            onClick={openCreate}
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>{t.users.createButton}</span>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        title={t.users.title}
+        subtitle={t.users.subtitle}
+        actions={
+          canCreate ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              pill={false}
+              onClick={openCreate}
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>{t.users.createButton}</span>
+            </Button>
+          ) : null
+        }
+      />
 
       {feedback ? (
         <AlertBanner variant={feedback.variant} message={feedback.message} />
@@ -380,12 +440,12 @@ export default function AdminUsersPage() {
 
       {/* Create / Edit Form Card */}
       {showForm ? (
-        <Card className="p-gutter-lg rounded-[20px] gap-gutter-md">
+        <Card className="p-gutter-lg rounded-[14px] gap-gutter-md">
           <Typography variant="headline-sm" as="h2">
             {editingUser ? t.users.editTitle : t.users.createTitle}
           </Typography>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
               <FormField
                 id="user-name"
@@ -394,7 +454,11 @@ export default function AdminUsersPage() {
                 required
                 pill={false}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                error={fieldErrors.name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearFieldError('name');
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
               <FormField
@@ -405,7 +469,11 @@ export default function AdminUsersPage() {
                 required
                 pill={false}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                error={fieldErrors.email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
               <FormField
@@ -414,7 +482,11 @@ export default function AdminUsersPage() {
                 placeholder={t.users.phonePlaceholder}
                 pill={false}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                error={fieldErrors.phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError('phone');
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
             </div>
@@ -431,7 +503,11 @@ export default function AdminUsersPage() {
                 }
                 disabled={editingUser?.role.name === 'super_admin'}
                 value={roleId}
-                onChange={(val) => setRoleId(val)}
+                error={fieldErrors.role_id}
+                onChange={(val) => {
+                  setRoleId(val);
+                  clearFieldError('role_id');
+                }}
               />
 
               <SelectDropdown
@@ -441,7 +517,11 @@ export default function AdminUsersPage() {
                 options={shopOptions}
                 value={requiresShop ? shopId : ''}
                 disabled={!requiresShop}
-                onChange={(val) => setShopId(val)}
+                error={fieldErrors.shop_id}
+                onChange={(val) => {
+                  setShopId(val);
+                  clearFieldError('shop_id');
+                }}
               />
 
               <FormField
@@ -454,7 +534,11 @@ export default function AdminUsersPage() {
                 placeholder="35"
                 pill={false}
                 value={contractHours}
-                onChange={(e) => setContractHours(e.target.value)}
+                error={fieldErrors.contract_hours}
+                onChange={(e) => {
+                  setContractHours(e.target.value);
+                  clearFieldError('contract_hours');
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
 
@@ -468,7 +552,11 @@ export default function AdminUsersPage() {
                 placeholder="14.50"
                 pill={false}
                 value={hourlyRate}
-                onChange={(e) => setHourlyRate(e.target.value)}
+                error={fieldErrors.hourly_rate}
+                onChange={(e) => {
+                  setHourlyRate(e.target.value);
+                  clearFieldError('hourly_rate');
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
 
@@ -487,9 +575,11 @@ export default function AdminUsersPage() {
                   }
                   pill={false}
                   value={kioskPin}
-                  onChange={(e) =>
-                    setKioskPin(e.target.value.replace(/\D/g, '').slice(0, 4))
-                  }
+                  error={fieldErrors.kiosk_pin}
+                  onChange={(e) => {
+                    setKioskPin(e.target.value.replace(/\D/g, '').slice(0, 4));
+                    clearFieldError('kiosk_pin');
+                  }}
                   className="min-h-[46px] text-body-md bg-surface"
                 />
               ) : null}
@@ -562,8 +652,116 @@ export default function AdminUsersPage() {
         />
       </div>
 
-      {/* Users Table */}
-      <div className="rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden flex flex-col gap-3">
+        {loading ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.auth.loadingSession}</Typography>
+          </Card>
+        ) : filteredUsers.length === 0 ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.users.empty}</Typography>
+          </Card>
+        ) : (
+          filteredUsers.map((u) => {
+            const isSelf = me?.id === u.id;
+            return (
+              <div
+                key={u.id}
+                className="rounded-[12px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-gutter-sm min-w-0">
+                    <Avatar
+                      name={u.name}
+                      src={u.avatar_url}
+                      size="sm"
+                      tone={u.role.name === 'super_admin' ? 'dark' : 'primary'}
+                    />
+                    <div className="flex flex-col min-w-0">
+                      <Typography variant="label-md" as="span" className="truncate">
+                        {u.name}
+                      </Typography>
+                      <Typography variant="body-sm" as="span" className="truncate">
+                        {u.email}
+                      </Typography>
+                    </div>
+                  </div>
+                  <Badge
+                    variant={u.is_active ? 'success' : 'error'}
+                    className={
+                      u.is_active
+                        ? 'bg-success-container text-on-success-container shrink-0'
+                        : 'bg-error-container text-on-error-container shrink-0'
+                    }
+                  >
+                    {u.is_active ? t.users.statusActive : t.users.statusInactive}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-body-sm">
+                  <Badge variant={u.role.name === 'super_admin' ? 'warning' : 'neutral'}>
+                    {u.role.label}
+                  </Badge>
+                  <span className="text-on-surface-variant truncate">
+                    {u.shop ? u.shop.name : t.auth.allShopsLabel}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-outline-variant">
+                  {canToggleStatus ? (
+                    <button
+                      type="button"
+                      disabled={
+                        isSelf ||
+                        u.role.name === 'super_admin' ||
+                        togglingId === u.id
+                      }
+                      aria-label={
+                        u.is_active ? t.users.disableAction : t.users.enableAction
+                      }
+                      onClick={() => handleToggleStatus(u)}
+                      className="inline-flex items-center gap-1 px-2.5 h-9 rounded-md border border-outline-variant bg-surface text-label-sm text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <Power className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {u.is_active
+                          ? t.users.disableAction
+                          : t.users.enableAction}
+                      </span>
+                    </button>
+                  ) : null}
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      disabled={isSelf}
+                      aria-label={t.users.editTitle}
+                      onClick={() => openEdit(u)}
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline-variant bg-surface text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <Pencil className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  {canDelete ? (
+                    <button
+                      type="button"
+                      disabled={isSelf}
+                      aria-label={t.roles.deleteButton}
+                      onClick={() => setPendingDelete(u)}
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline-variant bg-surface text-error hover:bg-error-container cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Users Table (>= md) */}
+      <div className="hidden md:block rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[700px]">
           <thead>
             <tr className="border-b border-outline-variant text-body-sm text-on-surface-variant">

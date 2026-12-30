@@ -30,7 +30,7 @@ export function DayScheduleCard({
   return (
     <section
       className={cn(
-        'flex flex-col gap-gutter-sm p-gutter-md rounded-[20px] bg-surface border',
+        'flex flex-col gap-gutter-sm p-gutter-md rounded-[14px] bg-surface border',
         isToday ? 'border-secondary' : 'border-outline-variant'
       )}
     >

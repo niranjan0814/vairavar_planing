@@ -13,6 +13,7 @@ export interface DatePickerProps {
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
+  error?: string;
   className?: string;
 }
 
@@ -38,6 +39,7 @@ export function DatePicker({
   placeholder,
   disabled = false,
   required = false,
+  error,
   className,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
@@ -169,8 +171,11 @@ export function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         className={cn(
-          'w-full min-h-[46px] px-3.5 rounded-md border border-outline-variant bg-surface text-left flex items-center justify-between gap-2 text-body-md transition-colors cursor-pointer',
-          'hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
+          'w-full min-h-[46px] px-3.5 rounded-md border text-left flex items-center justify-between gap-2 text-body-md transition-colors cursor-pointer',
+          error
+            ? 'border-error bg-error-container text-on-surface'
+            : 'border-outline-variant bg-surface hover:border-outline',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary',
           disabled && 'opacity-50 cursor-not-allowed hover:border-outline-variant',
           !value && 'text-on-surface-variant'
         )}
@@ -183,7 +188,7 @@ export function DatePicker({
         <div
           role="dialog"
           aria-label={monthHeader}
-          className="absolute left-0 top-full mt-2 z-50 w-[296px] max-w-[calc(100vw-32px)] rounded-[20px] bg-surface border border-outline-variant shadow-xl p-3.5 flex flex-col gap-3"
+          className="absolute left-0 top-full mt-2 z-50 w-[296px] max-w-[calc(100vw-32px)] rounded-[14px] bg-surface border border-outline-variant shadow-xl p-3.5 flex flex-col gap-3"
         >
           {/* Month Header */}
           <div className="flex items-center justify-between gap-2">
@@ -266,6 +271,12 @@ export function DatePicker({
             </div>
           ) : null}
         </div>
+      ) : null}
+
+      {error ? (
+        <span role="alert" className="text-body-sm text-error">
+          {error}
+        </span>
       ) : null}
     </div>
   );

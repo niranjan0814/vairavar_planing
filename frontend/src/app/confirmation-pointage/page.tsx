@@ -60,7 +60,7 @@ export default function ConfirmationPointagePage() {
           </Typography>
         </div>
 
-        <Card className="w-full items-center text-center p-gutter-xl rounded-[28px] gap-gutter-lg">
+        <Card className="w-full items-center text-center p-gutter-xl rounded-[14px] gap-gutter-lg">
           <div className="w-[72px] h-[72px] rounded-full bg-success text-on-success flex items-center justify-center">
             <Check className="w-9 h-9 stroke-[2.5]" aria-hidden="true" />
           </div>
@@ -76,7 +76,7 @@ export default function ConfirmationPointagePage() {
             </Typography>
           </div>
 
-          <div className="w-full rounded-[20px] bg-success-container border border-success p-gutter-md flex flex-col items-center gap-1">
+          <div className="w-full rounded-[14px] bg-success-container border border-success p-gutter-md flex flex-col items-center gap-1">
             <span className="text-label-sm text-on-success-container">
               {isClockOut
                 ? t.confirmation.clockOutTimeLabel

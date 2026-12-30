@@ -40,6 +40,13 @@ import {
   type TimeEntryRecord,
 } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
+import {
+  calcShiftDurationMinutes,
+  extractApiErrors,
+  isValidInteger,
+  isValidTimeHHMM,
+  type FieldErrors,
+} from '@/lib/validation';
 
 function formatHours(totalMinutes: number): string {
   const h = Math.floor(totalMinutes / 60);
@@ -164,7 +171,17 @@ export default function TimeEntriesPage() {
   const [editOutTime, setEditOutTime] = React.useState('');
   const [editBreak, setEditBreak] = React.useState('0');
   const [editNotes, setEditNotes] = React.useState('');
+  const [editErrors, setEditErrors] = React.useState<FieldErrors>({});
   const [savingEdit, setSavingEdit] = React.useState(false);
+
+  function clearEditError(field: string) {
+    setEditErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
 
   // Proof viewer modal
   const [proofEntry, setProofEntry] = React.useState<TimeEntryRecord | null>(null);
@@ -367,16 +384,45 @@ export default function TimeEntriesPage() {
     setEditOutTime(entry.clock_out_at ? getLocalTimeHHMM(entry.clock_out_at, tz) : '');
     setEditBreak(String(entry.break_minutes));
     setEditNotes(entry.notes ?? '');
+    setEditErrors({});
   }
 
   async function handleSaveEdit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editingEntry || !editDate || !editInTime) return;
+    if (!editingEntry || !editDate) return;
 
+    const errs: FieldErrors = {};
+    if (!editInTime || !isValidTimeHHMM(editInTime)) {
+      errs.clock_in_at = t.validation.invalidTime;
+    }
+    if (editOutTime) {
+      if (!isValidTimeHHMM(editOutTime)) {
+        errs.clock_out_at = t.validation.invalidTime;
+      } else if (editOutTime === editInTime) {
+        errs.clock_out_at = t.validation.endSameAsStart;
+      }
+    }
+    if (!isValidInteger(editBreak || '0', 0, 480)) {
+      errs.break_minutes = t.validation.invalidIntegerRange
+        .replace('{min}', '0')
+        .replace('{max}', '480');
+    } else if (editOutTime && isValidTimeHHMM(editInTime) && isValidTimeHHMM(editOutTime)) {
+      const dur = calcShiftDurationMinutes(editInTime, editOutTime);
+      if (Number(editBreak || '0') >= dur) {
+        errs.break_minutes = t.validation.breakExceedsDuration;
+      }
+    }
     if (editNotes.trim().length < 3) {
-      toast.error(t.timeEntries.reasonRequiredError);
+      errs.notes = t.validation.minNotesLength;
+    } else if (editNotes.trim().length > 500) {
+      errs.notes = t.validation.maxLength.replace('{max}', '500');
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setEditErrors(errs);
       return;
     }
+    setEditErrors({});
 
     const clockInIso = localDateTimeToUtcIso(editDate, editInTime, tz);
     let clockOutIso: string | null = null;
@@ -402,6 +448,10 @@ export default function TimeEntriesPage() {
       toast.success(t.timeEntries.updatedSuccess);
       await refreshWith({});
     } catch (err) {
+      const apiErrs = extractApiErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setEditErrors(apiErrs);
+      }
       toast.error(
         err instanceof ApiError && err.status < 500
           ? err.message
@@ -604,7 +654,7 @@ export default function TimeEntriesPage() {
               setMonth(prev);
               void refreshWith({ monthStr: prev });
             }}
-            aria-label="Previous month"
+            aria-label={t.laborCost.prevMonth}
             className="w-8 h-8 rounded-full inline-flex items-center justify-center hover:bg-surface-container cursor-pointer disabled:opacity-40"
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -620,7 +670,7 @@ export default function TimeEntriesPage() {
               setMonth(next);
               void refreshWith({ monthStr: next });
             }}
-            aria-label="Next month"
+            aria-label={t.laborCost.nextMonth}
             className="w-8 h-8 rounded-full inline-flex items-center justify-center hover:bg-surface-container cursor-pointer disabled:opacity-40"
           >
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -666,13 +716,13 @@ export default function TimeEntriesPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <div className="rounded-[20px] bg-secondary text-on-secondary p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-secondary text-on-secondary p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-secondary/75">
             {t.timeEntries.statTotal}
           </span>
           <span className="text-headline-md tabular-nums">{stats.total_count}</span>
         </div>
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.timeEntries.statPending}
           </span>
@@ -680,7 +730,7 @@ export default function TimeEntriesPage() {
             {stats.pending_count}
           </span>
         </div>
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.timeEntries.statApproved}
           </span>
@@ -688,7 +738,7 @@ export default function TimeEntriesPage() {
             {stats.approved_count}
           </span>
         </div>
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.timeEntries.statValidatedHours}
           </span>
@@ -700,8 +750,170 @@ export default function TimeEntriesPage() {
 
       {error ? <AlertBanner variant="error" message={error} /> : null}
 
-      {/* Table */}
-      <div className="rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden flex flex-col gap-3">
+        {loading ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.auth.loadingSession}</Typography>
+          </Card>
+        ) : entries.length === 0 ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.timeEntries.emptyList}</Typography>
+          </Card>
+        ) : (
+          entries.map((entry) => {
+            const isOpen = !entry.clock_out_at;
+            const badgeProps = isOpen
+              ? { label: t.timeEntries.statusInProgress, variant: 'warning' as const, cls: '' }
+              : entry.status === 'approved'
+                ? {
+                    label: t.timeEntries.statusApproved,
+                    variant: 'success' as const,
+                    cls: 'bg-success-container text-on-success-container',
+                  }
+                : entry.status === 'rejected'
+                  ? {
+                      label: t.timeEntries.statusRejected,
+                      variant: 'error' as const,
+                      cls: 'bg-error-container text-on-error-container',
+                    }
+                  : { label: t.timeEntries.statusPending, variant: 'warning' as const, cls: '' };
+
+            return (
+              <div
+                key={entry.id}
+                className="rounded-[12px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-gutter-sm min-w-0">
+                    <Avatar
+                      name={entry.user?.name ?? `#${entry.user_id}`}
+                      size="sm"
+                      tone="primary"
+                    />
+                    <div className="flex flex-col min-w-0">
+                      <Typography variant="label-md" as="span" className="truncate">
+                        {entry.user?.name ?? `#${entry.user_id}`}
+                      </Typography>
+                      <Typography variant="body-sm" as="span" className="tabular-nums">
+                        {getLocalDateKey(entry.clock_in_at, tz)}
+                      </Typography>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                    <Badge variant={badgeProps.variant} className={badgeProps.cls}>
+                      {badgeProps.label}
+                    </Badge>
+                    {entry.auto_closed ? (
+                      <Badge variant="warning">{t.timeEntries.autoClosedBadge}</Badge>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-[12px] bg-surface-container/60 px-3 py-2 text-body-sm tabular-nums">
+                  <div className="flex flex-col">
+                    <span className="text-on-surface-variant text-[11px]">
+                      {t.timeEntries.colClock}
+                    </span>
+                    <span className="font-medium text-on-surface">
+                      {getLocalTimeHHMM(entry.clock_in_at, tz)}–
+                      {entry.clock_out_at
+                        ? getLocalTimeHHMM(entry.clock_out_at, tz)
+                        : '…'}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-on-surface-variant text-[11px]">
+                      {t.timeEntries.colBreak}
+                    </span>
+                    <span className="font-medium text-on-surface">
+                      {entry.break_minutes}m
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-on-surface-variant text-[11px]">
+                      {t.timeEntries.colNet}
+                    </span>
+                    <span className="font-medium text-on-surface">
+                      {isOpen ? '—' : formatHours(entry.duration_minutes)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-outline-variant">
+                  {entry.has_clock_in_photo ||
+                  entry.has_clock_in_signature ||
+                  entry.has_clock_out_photo ||
+                  entry.has_signature ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      pill={false}
+                      onClick={() => setProofEntry(entry)}
+                    >
+                      <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t.timeEntries.viewProofButton}</span>
+                    </Button>
+                  ) : null}
+
+                  {canApprove && entry.status !== 'approved' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      pill={false}
+                      disabled={busyId === entry.id || isOpen}
+                      onClick={() => handleApprove(entry)}
+                    >
+                      <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                      <span>{t.timeEntries.approveButton}</span>
+                    </Button>
+                  ) : null}
+
+                  {canApprove && entry.status !== 'rejected' ? (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      pill={false}
+                      disabled={busyId === entry.id}
+                      onClick={() => setPendingReject(entry)}
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t.timeEntries.rejectButton}</span>
+                    </Button>
+                  ) : null}
+
+                  {canEdit && entry.status !== 'approved' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      pill={false}
+                      aria-label={t.timeEntries.editModalTitle}
+                      onClick={() => openEdit(entry)}
+                      className="px-2"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Button>
+                  ) : entry.status === 'approved' ? (
+                    <span
+                      title={t.timeEntries.lockedApprovedHint}
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-outline-variant text-on-surface-variant"
+                    >
+                      <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Table (>= md) */}
+      <div className="hidden md:block rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[760px]">
           <thead>
             <tr className="border-b border-outline-variant text-body-sm text-on-surface-variant">
@@ -949,7 +1161,7 @@ export default function TimeEntriesPage() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-[480px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+          <Card className="w-full max-w-[480px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <Typography variant="headline-sm" as="h2">
                 {t.timeEntries.editModalTitle}
@@ -964,7 +1176,7 @@ export default function TimeEntriesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="flex flex-col gap-gutter-md">
+            <form onSubmit={handleSaveEdit} noValidate className="flex flex-col gap-gutter-md">
               <div className="rounded-[14px] bg-surface-container px-4 py-3 flex items-center justify-between gap-2 text-body-sm">
                 <div className="flex flex-col">
                   <span className="text-on-surface-variant">
@@ -977,7 +1189,7 @@ export default function TimeEntriesPage() {
                 <Lock className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
               </div>
 
-              <div className="grid grid-cols-3 gap-gutter-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
                 <FormField
                   id="entry-in"
                   type="time"
@@ -985,7 +1197,11 @@ export default function TimeEntriesPage() {
                   required
                   pill={false}
                   value={editInTime}
-                  onChange={(e) => setEditInTime(e.target.value)}
+                  error={editErrors.clock_in_at}
+                  onChange={(e) => {
+                    setEditInTime(e.target.value);
+                    clearEditError('clock_in_at');
+                  }}
                   className="min-h-[46px] text-body-md bg-surface"
                 />
                 <FormField
@@ -994,7 +1210,11 @@ export default function TimeEntriesPage() {
                   label={t.timeEntries.clockOutLabel}
                   pill={false}
                   value={editOutTime}
-                  onChange={(e) => setEditOutTime(e.target.value)}
+                  error={editErrors.clock_out_at}
+                  onChange={(e) => {
+                    setEditOutTime(e.target.value);
+                    clearEditError('clock_out_at');
+                  }}
                   className="min-h-[46px] text-body-md bg-surface"
                 />
                 <FormField
@@ -1005,7 +1225,11 @@ export default function TimeEntriesPage() {
                   label={t.timeEntries.breakLabel}
                   pill={false}
                   value={editBreak}
-                  onChange={(e) => setEditBreak(e.target.value)}
+                  error={editErrors.break_minutes}
+                  onChange={(e) => {
+                    setEditBreak(e.target.value);
+                    clearEditError('break_minutes');
+                  }}
                   className="min-h-[46px] text-body-md bg-surface"
                 />
               </div>
@@ -1021,7 +1245,11 @@ export default function TimeEntriesPage() {
                 required
                 pill={false}
                 value={editNotes}
-                onChange={(e) => setEditNotes(e.target.value)}
+                error={editErrors.notes}
+                onChange={(e) => {
+                  setEditNotes(e.target.value);
+                  clearEditError('notes');
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
 
@@ -1057,7 +1285,7 @@ export default function TimeEntriesPage() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-[600px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-2xl">
+          <Card className="w-full max-w-[600px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-2xl">
             <div className="flex items-center justify-between gap-2">
               <Typography variant="headline-sm" as="h2">
                 {t.timeEntries.proofModalTitle} — {proofEntry.user?.name ?? ''}
@@ -1154,7 +1382,7 @@ export default function TimeEntriesPage() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-[520px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+          <Card className="w-full max-w-[520px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <Typography variant="headline-sm" as="h2">
                 {t.timeEntries.exportModalTitle}
@@ -1202,9 +1430,12 @@ export default function TimeEntriesPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {EXPORT_COLUMN_DEFS.map((col) => {
                   const checked = exportColumns.includes(col.key);
+                  const colLabel =
+                    t.timeEntries[`exportCol_${col.key}` as keyof typeof t.timeEntries] ||
+                    col.label;
                   return (
                     <label
                       key={col.key}
@@ -1220,7 +1451,7 @@ export default function TimeEntriesPage() {
                         onChange={() => toggleExportColumn(col.key)}
                         className="accent-primary w-4 h-4 shrink-0"
                       />
-                      <span className="truncate">{col.label}</span>
+                      <span className="truncate">{colLabel}</span>
                     </label>
                   );
                 })}

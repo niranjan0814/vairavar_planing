@@ -6,6 +6,7 @@ import { AlertBanner, Badge, Button, Card, Typography, useToast } from '@/compon
 import { ConfirmModal, FormField } from '@/components/molecules';
 import { useI18n } from '@/i18n';
 import { ApiError, rolesApi, type RoleRecord } from '@/lib/api';
+import { extractApiErrors, type FieldErrors } from '@/lib/validation';
 
 interface RoleManagementTabProps {
   roles: RoleRecord[];
@@ -20,7 +21,17 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
   const [label, setLabel] = React.useState('');
   const [name, setName] = React.useState('');
   const [description, setDescription] = React.useState('');
+  const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [saving, setSaving] = React.useState(false);
+
+  function clearFieldError(field: string) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
   const [pendingDelete, setPendingDelete] = React.useState<RoleRecord | null>(null);
   const [deleting, setDeleting] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
@@ -33,6 +44,7 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
     setLabel('');
     setName('');
     setDescription('');
+    setFieldErrors({});
     setFeedback(null);
     setShowForm(true);
   }
@@ -42,6 +54,7 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
     setLabel(role.label);
     setName(role.name);
     setDescription(role.description ?? '');
+    setFieldErrors({});
     setFeedback(null);
     setShowForm(true);
   }
@@ -50,10 +63,33 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
     event.preventDefault();
     setFeedback(null);
 
-    if (!label.trim() || (!editingRole && !name.trim())) {
-      setFeedback({ variant: 'error', message: t.auth.validationError });
+    const errs: FieldErrors = {};
+    if (!label.trim()) {
+      errs.label = t.validation.required;
+    } else if (label.trim().length < 2) {
+      errs.label = t.validation.minLength.replace('{min}', '2');
+    } else if (label.trim().length > 100) {
+      errs.label = t.validation.maxLength.replace('{max}', '100');
+    }
+
+    if (!editingRole?.is_system) {
+      const slugVal = name.trim().toLowerCase();
+      if (!slugVal) {
+        errs.name = t.validation.required;
+      } else if (!/^[a-z0-9_]{2,64}$/.test(slugVal)) {
+        errs.name = t.validation.slugFormat;
+      }
+    }
+
+    if (description.trim().length > 255) {
+      errs.description = t.validation.maxLength.replace('{max}', '255');
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
       return;
     }
+    setFieldErrors({});
 
     setSaving(true);
     try {
@@ -77,6 +113,10 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
       setFeedback({ variant: 'success', message: t.roles.roleSaved });
       toast.success(t.roles.roleSaved);
     } catch (err) {
+      const apiErrs = extractApiErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setFieldErrors(apiErrs);
+      }
       const msg =
         err instanceof ApiError && err.status < 500
           ? err.message
@@ -125,12 +165,12 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
       ) : null}
 
       {showForm ? (
-        <Card className="p-gutter-lg rounded-[20px] gap-gutter-md">
+        <Card className="p-gutter-lg rounded-[14px] gap-gutter-md">
           <Typography variant="headline-sm" as="h2">
             {editingRole ? t.roles.editRoleTitle : t.roles.createRoleTitle}
           </Typography>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <FormField
                 id="role-label"
@@ -139,7 +179,11 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
                 required
                 pill={false}
                 value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                error={fieldErrors.label}
+                onChange={(e) => {
+                  setLabel(e.target.value);
+                  clearFieldError('label');
+                }}
               />
               <FormField
                 id="role-name"
@@ -149,7 +193,11 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
                 pill={false}
                 disabled={Boolean(editingRole?.is_system)}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                error={fieldErrors.name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearFieldError('name');
+                }}
               />
             </div>
 
@@ -159,7 +207,11 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
               placeholder={t.roles.roleDescPlaceholder}
               pill={false}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              error={fieldErrors.description}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                clearFieldError('description');
+              }}
             />
 
             <div className="flex items-center justify-end gap-gutter-sm">
@@ -183,7 +235,7 @@ export function RoleManagementTab({ roles, onRefresh }: RoleManagementTabProps) 
         {roles.map((role) => {
           const canDelete = !role.is_system;
           return (
-            <Card key={role.id} className="p-gutter-lg rounded-[20px] gap-gutter-md">
+            <Card key={role.id} className="p-gutter-lg rounded-[14px] gap-gutter-md">
               <div className="flex items-start justify-between gap-gutter-sm">
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <div className="flex items-center gap-gutter-sm flex-wrap">

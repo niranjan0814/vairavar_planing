@@ -29,7 +29,7 @@ class BackupController extends Controller
 
         if (! $actor->isSuperAdmin()) {
             return response()->json([
-                'message' => 'Forbidden. Only Super Admin can download a full database backup.',
+                'message' => __('messages.backup.super_admin_only'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -137,7 +137,7 @@ class BackupController extends Controller
         $allowed = ['planning', 'time_entries', 'labor_cost', 'audit_logs'];
         if (! in_array($type, $allowed, true)) {
             return response()->json([
-                'message' => 'Unknown export type.',
+                'message' => __('messages.backup.unknown_export'),
             ], Response::HTTP_NOT_FOUND);
         }
 
@@ -213,7 +213,18 @@ class BackupController extends Controller
      */
     private function writePlanningCsv($out, Request $request, ?int $shopId, string $tz): void
     {
-        $this->writeRow($out, ['Date', 'Start', 'End', 'Break (min)', 'Net (min)', 'Employee', 'Label', 'Position', 'Status', 'Notes']);
+        $this->writeRow($out, [
+            __('messages.backup.csv.date'),
+            __('messages.backup.csv.start'),
+            __('messages.backup.csv.end'),
+            __('messages.backup.csv.break_min'),
+            __('messages.backup.csv.net_min'),
+            __('messages.backup.csv.employee'),
+            __('messages.backup.csv.label'),
+            __('messages.backup.csv.position'),
+            __('messages.backup.csv.status'),
+            __('messages.backup.csv.notes'),
+        ]);
 
         $query = Shift::query()->with('user:id,name')->orderBy('start_at');
         if ($shopId) {
@@ -235,7 +246,7 @@ class BackupController extends Controller
                 $endLocal->format('H:i'),
                 $shift->break_minutes,
                 $shift->durationMinutes(),
-                $shift->user?->name ?? 'Open Shift',
+                $shift->user?->name ?? __('messages.common.open_shift'),
                 $shift->label,
                 $shift->position,
                 $shift->status,
@@ -250,20 +261,20 @@ class BackupController extends Controller
     private function writeTimeEntriesCsv($out, Request $request, ?int $shopId, string $tz): void
     {
         $columnMap = [
-            'date' => 'Date',
-            'employee' => 'Employee',
-            'email' => 'Email',
-            'shift' => 'Shift',
-            'planned_time' => 'Planned Time',
-            'clock_in' => 'Clock In',
-            'clock_out' => 'Clock Out',
-            'break_minutes' => 'Break (min)',
-            'net_minutes' => 'Net (min)',
-            'net_hours' => 'Net (h)',
-            'method' => 'Method',
-            'status' => 'Status',
-            'auto_closed' => 'Auto Closed',
-            'notes' => 'Notes',
+            'date' => __('messages.backup.csv.date'),
+            'employee' => __('messages.backup.csv.employee'),
+            'email' => __('messages.backup.csv.email'),
+            'shift' => __('messages.backup.csv.shift'),
+            'planned_time' => __('messages.backup.csv.planned_time'),
+            'clock_in' => __('messages.backup.csv.clock_in'),
+            'clock_out' => __('messages.backup.csv.clock_out'),
+            'break_minutes' => __('messages.backup.csv.break_min'),
+            'net_minutes' => __('messages.backup.csv.net_min'),
+            'net_hours' => __('messages.backup.csv.net_hours'),
+            'method' => __('messages.backup.csv.method'),
+            'status' => __('messages.backup.csv.status'),
+            'auto_closed' => __('messages.backup.csv.auto_closed'),
+            'notes' => __('messages.backup.csv.notes'),
         ];
 
         $defaultColumns = [
@@ -343,7 +354,7 @@ class BackupController extends Controller
                 'net_hours' => number_format($netMins / 60, 2, '.', ''),
                 'method' => $entry->clock_method,
                 'status' => $entry->status,
-                'auto_closed' => $entry->auto_closed ? 'yes' : 'no',
+                'auto_closed' => $entry->auto_closed ? __('messages.common.yes') : __('messages.common.no'),
                 'notes' => $entry->notes,
             ];
 
@@ -356,7 +367,15 @@ class BackupController extends Controller
      */
     private function writeLaborCostCsv($out, Request $request, ?int $shopId, string $tz): void
     {
-        $this->writeRow($out, ['Date', 'Sales (EUR)', 'Actual Cost (EUR)', 'Ratio (%)', 'Worked (min)', 'Planned (min)', 'Notes']);
+        $this->writeRow($out, [
+            __('messages.backup.csv.date'),
+            __('messages.backup.csv.sales_eur'),
+            __('messages.backup.csv.actual_cost_eur'),
+            __('messages.backup.csv.ratio_pct'),
+            __('messages.backup.csv.worked_min'),
+            __('messages.backup.csv.planned_min'),
+            __('messages.backup.csv.notes'),
+        ]);
 
         $monthParam = $request->query('month');
         $start = is_string($monthParam) && preg_match('/^\d{4}-\d{2}$/', $monthParam)
@@ -436,7 +455,17 @@ class BackupController extends Controller
      */
     private function writeAuditLogsCsv($out, Request $request, ?int $shopId, string $tz, bool $isSuperAdmin): void
     {
-        $this->writeRow($out, ['Timestamp', 'Actor', 'Email', 'Action', 'Entity', 'Entity ID', 'IP', 'Old Values', 'New Values']);
+        $this->writeRow($out, [
+            __('messages.backup.csv.timestamp'),
+            __('messages.backup.csv.actor'),
+            __('messages.backup.csv.email'),
+            __('messages.backup.csv.action'),
+            __('messages.backup.csv.entity'),
+            __('messages.backup.csv.entity_id'),
+            __('messages.backup.csv.ip'),
+            __('messages.backup.csv.old_values'),
+            __('messages.backup.csv.new_values'),
+        ]);
 
         $query = AuditLog::query()->with('user:id,name,email')->orderByDesc('created_at')->limit(5000);
         if ($shopId) {
@@ -455,7 +484,7 @@ class BackupController extends Controller
         foreach ($query->get() as $log) {
             $this->writeRow($out, [
                 $log->created_at?->toImmutable()->setTimezone($tz)->toDateTimeString(),
-                $log->user?->name ?? 'System',
+                $log->user?->name ?? __('messages.common.system'),
                 $log->user?->email ?? '',
                 $log->action,
                 $log->entity_type,

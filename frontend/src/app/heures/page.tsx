@@ -112,7 +112,7 @@ export default function HeuresPage() {
       </div>
 
       {/* Dark Monthly Summary Card */}
-      <section className="rounded-[24px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-gutter-md">
+      <section className="rounded-[14px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-1">
             <button
@@ -180,7 +180,7 @@ export default function HeuresPage() {
             {t.hours.loading}
           </Typography>
         ) : groupedByDay.length === 0 ? (
-          <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-lg text-center">
+          <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-lg text-center">
             <Typography variant="body-md">{t.hours.emptyMonth}</Typography>
           </div>
         ) : (
@@ -199,7 +199,7 @@ export default function HeuresPage() {
               return (
                 <div
                   key={dayKey}
-                  className="flex items-center justify-between gap-gutter-sm p-gutter-md rounded-[20px] bg-surface border border-outline-variant"
+                  className="flex items-center justify-between gap-gutter-sm p-gutter-md rounded-[14px] bg-surface border border-outline-variant"
                 >
                   <div className="flex flex-col gap-1 min-w-0">
                     <Typography variant="title-md" as="span" className="truncate">

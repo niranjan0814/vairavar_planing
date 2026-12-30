@@ -18,7 +18,7 @@ export function NextClockCard({
   const { t } = useI18n();
 
   return (
-    <section className="rounded-[24px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-gutter-md">
+    <section className="rounded-[14px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-gutter-md">
       <div className="flex items-start justify-between gap-gutter-md">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="text-label-sm text-primary">

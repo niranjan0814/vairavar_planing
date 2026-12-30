@@ -29,6 +29,7 @@ import {
 } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
 import { formatMinutes } from '@/lib/time';
+import { extractApiErrors, isValidDecimal, type FieldErrors } from '@/lib/validation';
 import { cn } from '@/lib/utils';
 
 function formatCurrency(value: number, locale: string): string {
@@ -89,6 +90,7 @@ export default function LaborCostPage() {
   const [editingDay, setEditingDay] = React.useState<LaborCostDayRow | null>(null);
   const [revenueInput, setRevenueInput] = React.useState('');
   const [notesInput, setNotesInput] = React.useState('');
+  const [saleErrors, setSaleErrors] = React.useState<FieldErrors>({});
   const [savingSale, setSavingSale] = React.useState(false);
 
   const loadReport = React.useCallback(
@@ -180,16 +182,28 @@ export default function LaborCostPage() {
     setEditingDay(day);
     setRevenueInput(day.has_sale ? String(day.revenue) : '');
     setNotesInput(day.notes ?? '');
+    setSaleErrors({});
   }
 
   async function handleSaveSale(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editingDay) return;
-    const rev = Number(revenueInput);
-    if (Number.isNaN(rev) || rev < 0) {
-      toast.error(t.auth.validationError);
+
+    const errs: FieldErrors = {};
+    if (!revenueInput.trim()) {
+      errs.revenue = t.validation.required;
+    } else if (!isValidDecimal(revenueInput, 0, 1000000, 2)) {
+      errs.revenue = t.validation.maxTwoDecimals;
+    }
+    if (notesInput.trim().length > 500) {
+      errs.notes = t.validation.maxLength.replace('{max}', '500');
+    }
+    if (Object.keys(errs).length > 0) {
+      setSaleErrors(errs);
       return;
     }
+    setSaleErrors({});
+    const rev = Number(revenueInput);
 
     setSavingSale(true);
     try {
@@ -203,6 +217,10 @@ export default function LaborCostPage() {
       setEditingDay(null);
       await loadReport(selectedShopId, month, statusFilter);
     } catch (err) {
+      const apiErrs = extractApiErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setSaleErrors(apiErrs);
+      }
       toast.error(
         err instanceof ApiError && err.status < 500
           ? err.message
@@ -272,7 +290,7 @@ export default function LaborCostPage() {
               setMonth(next);
               void loadReport(selectedShopId, next, statusFilter);
             }}
-            aria-label="Previous month"
+            aria-label={t.laborCost.prevMonth}
             className="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-surface-container cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -288,7 +306,7 @@ export default function LaborCostPage() {
               setMonth(next);
               void loadReport(selectedShopId, next, statusFilter);
             }}
-            aria-label="Next month"
+            aria-label={t.laborCost.nextMonth}
             className="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-surface-container cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -322,7 +340,7 @@ export default function LaborCostPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <div className="rounded-[20px] bg-secondary text-on-secondary p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-secondary text-on-secondary p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-secondary/75">
             {t.laborCost.statRevenue}
           </span>
@@ -331,7 +349,7 @@ export default function LaborCostPage() {
           </span>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.laborCost.statCost}
           </span>
@@ -340,7 +358,7 @@ export default function LaborCostPage() {
           </span>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-1">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-1">
           <span className="text-body-sm text-on-surface-variant">
             {t.laborCost.statRatio}
           </span>
@@ -361,13 +379,17 @@ export default function LaborCostPage() {
             </span>
             {overallRatio !== null ? (
               <Badge variant={ratioVariant(overallRatio)}>
-                {overallRatio <= 30 ? 'OK' : overallRatio <= 35 ? 'Watch' : 'High'}
+                {overallRatio <= 30
+                  ? t.laborCost.ratioOk
+                  : overallRatio <= 35
+                    ? t.laborCost.ratioWatch
+                    : t.laborCost.ratioHigh}
               </Badge>
             ) : null}
           </div>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-0.5">
           <span className="text-body-sm text-on-surface-variant">
             {t.laborCost.statHours}
           </span>
@@ -378,7 +400,7 @@ export default function LaborCostPage() {
       </div>
 
       {summary && summary.missing_rate_users.length > 0 ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-[16px] border border-primary/40 bg-primary/10 px-gutter-md py-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-[12px] border border-primary/40 bg-primary/10 px-gutter-md py-3">
           <span className="text-body-sm text-on-surface">
             <strong>{t.laborCost.missingRateWarning}</strong>{' '}
             {summary.missing_rate_users.join(', ')}
@@ -394,8 +416,103 @@ export default function LaborCostPage() {
 
       {error ? <AlertBanner variant="error" message={error} /> : null}
 
-      {/* Daily breakdown table */}
-      <div className="rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden flex flex-col gap-2.5">
+        {loading ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.auth.loadingSession}</Typography>
+          </Card>
+        ) : (
+          (report?.days ?? []).map((day) => {
+            const barWidth =
+              day.ratio_percent !== null
+                ? Math.min(100, Math.round((day.ratio_percent / 50) * 100))
+                : 0;
+            return (
+              <div
+                key={day.date}
+                className="rounded-[12px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-label-md font-semibold tabular-nums">
+                    {day.date}
+                  </span>
+                  {day.ratio_percent !== null ? (
+                    <Badge variant={ratioVariant(day.ratio_percent)}>
+                      {day.ratio_percent.toFixed(1)}%
+                    </Badge>
+                  ) : (
+                    <span className="text-body-sm text-on-surface-variant">—</span>
+                  )}
+                </div>
+
+                {day.ratio_percent !== null ? (
+                  <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                    <div
+                      className={cn(
+                        'h-full rounded-full',
+                        day.ratio_percent <= 30
+                          ? 'bg-success'
+                          : day.ratio_percent <= 35
+                            ? 'bg-primary'
+                            : 'bg-error'
+                      )}
+                      style={{ width: `${barWidth}%` }}
+                    />
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-3 gap-2 rounded-[12px] bg-surface-container/60 px-3 py-2 text-body-sm tabular-nums">
+                  <div className="flex flex-col">
+                    <span className="text-on-surface-variant text-[11px]">
+                      {t.laborCost.colSales}
+                    </span>
+                    <span className="font-medium text-on-surface">
+                      {day.has_sale ? formatCurrency(day.revenue, locale) : '—'}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-on-surface-variant text-[11px]">
+                      {t.laborCost.colCost}
+                    </span>
+                    <span className="font-medium text-on-surface">
+                      {day.actual_cost > 0 ? formatCurrency(day.actual_cost, locale) : '—'}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-on-surface-variant text-[11px]">
+                      {t.laborCost.colHours}
+                    </span>
+                    <span className="font-medium text-on-surface">
+                      {formatMinutes(day.worked_minutes)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+                  <span className="text-body-sm text-on-surface-variant truncate">
+                    {day.notes || '—'}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pill={false}
+                    onClick={() => openSaleModal(day)}
+                    className="shrink-0"
+                  >
+                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t.laborCost.editSaleButton}</span>
+                  </Button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Daily breakdown table (>= md) */}
+      <div className="hidden md:block rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[760px]">
           <thead>
             <tr className="border-b border-outline-variant text-body-sm text-on-surface-variant">
@@ -499,7 +616,7 @@ export default function LaborCostPage() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-[440px] p-gutter-lg rounded-[24px] gap-gutter-md bg-surface shadow-xl">
+          <Card className="w-full max-w-[440px] max-h-[90dvh] overflow-y-auto p-gutter-lg rounded-[14px] gap-gutter-md bg-surface shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <Typography variant="headline-sm" as="h2">
@@ -519,7 +636,7 @@ export default function LaborCostPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveSale} className="flex flex-col gap-gutter-md">
+            <form onSubmit={handleSaveSale} noValidate className="flex flex-col gap-gutter-md">
               <FormField
                 id="sale-revenue"
                 type="number"
@@ -530,7 +647,16 @@ export default function LaborCostPage() {
                 label={t.laborCost.revenueLabel}
                 placeholder="2000.00"
                 value={revenueInput}
-                onChange={(e) => setRevenueInput(e.target.value)}
+                error={saleErrors.revenue}
+                onChange={(e) => {
+                  setRevenueInput(e.target.value);
+                  setSaleErrors((prev) => {
+                    if (!prev.revenue) return prev;
+                    const next = { ...prev };
+                    delete next.revenue;
+                    return next;
+                  });
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
 
@@ -540,7 +666,16 @@ export default function LaborCostPage() {
                 label={t.laborCost.notesLabel}
                 placeholder={t.laborCost.notesPlaceholder}
                 value={notesInput}
-                onChange={(e) => setNotesInput(e.target.value)}
+                error={saleErrors.notes}
+                onChange={(e) => {
+                  setNotesInput(e.target.value);
+                  setSaleErrors((prev) => {
+                    if (!prev.notes) return prev;
+                    const next = { ...prev };
+                    delete next.notes;
+                    return next;
+                  });
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
 

@@ -30,7 +30,10 @@ class DeletionGuardService
         $summary = implode(', ', $parts);
 
         return response()->json([
-            'message' => "Cannot delete {$entityLabel}: currently used by {$summary}.",
+            'message' => __('messages.deletion_guard.cannot_delete', [
+                'entity' => $entityLabel,
+                'summary' => $summary,
+            ]),
             'dependencies' => $used,
         ], Response::HTTP_UNPROCESSABLE_ENTITY);
     }

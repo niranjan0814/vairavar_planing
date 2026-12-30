@@ -42,6 +42,12 @@ export class ApiError extends Error {
   }
 }
 
+function getActiveLocale(): 'fr' | 'en' {
+  if (typeof window === 'undefined') return 'fr';
+  const saved = window.localStorage.getItem('bw_locale');
+  return saved === 'en' ? 'en' : 'fr';
+}
+
 function getCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
   const match = document.cookie.match(new RegExp(`(^|; )${name}=([^;]*)`));
@@ -77,6 +83,7 @@ export async function apiRequest<T>(
     credentials: 'include',
     headers: {
       Accept: 'application/json',
+      'X-Locale': getActiveLocale(),
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
       ...headers,
@@ -117,6 +124,7 @@ export interface AuthUser {
   name: string;
   email: string;
   phone: string | null;
+  avatar_url?: string | null;
   contract_hours: number | null;
   hourly_rate?: number | null;
   is_active: boolean;
@@ -169,6 +177,19 @@ export const authApi = {
         method: 'PATCH',
         withCsrf: true,
         body: { locale },
+      }
+    );
+    setCachedAuthUser(res.user);
+    return res;
+  },
+
+  updateAvatar: async (avatar_url: string | null) => {
+    const res = await apiRequest<{ user: AuthUser; message: string }>(
+      '/api/me/avatar',
+      {
+        method: 'POST',
+        withCsrf: true,
+        body: { avatar_url },
       }
     );
     setCachedAuthUser(res.user);
@@ -325,6 +346,18 @@ export const shiftsApi = {
       week ? `/api/shifts/open?week=${encodeURIComponent(week)}` : '/api/shifts/open'
     ),
 
+  monthlyTotals: (params: { shop_id?: number; month: string }) => {
+    const query = new URLSearchParams();
+    if (params.shop_id) query.set('shop_id', String(params.shop_id));
+    query.set('month', params.month);
+    return apiRequest<{
+      month: string | null;
+      timezone: string;
+      totals: Record<string, number>;
+      open_total_minutes: number;
+    }>(`/api/shifts/monthly-totals?${query.toString()}`);
+  },
+
   claim: (id: number) =>
     apiRequest<ShiftMutationResponse>(`/api/shifts/${id}/claim`, {
       method: 'POST',
@@ -368,7 +401,13 @@ export const shiftsApi = {
       withCsrf: true,
     }),
 
-  copyWeek: (payload: { shop_id?: number; source_week: string; target_week: string }) =>
+  copyWeek: (payload: {
+    shop_id?: number;
+    source_week: string;
+    target_week: string;
+    user_id?: number | null;
+    open_only?: boolean;
+  }) =>
     apiRequest<{ copied: number; skipped: number; skipped_past?: number }>(
       '/api/shifts/copy-week',
       {
@@ -1015,16 +1054,17 @@ export const laborCostApi = {
 };
 
 export async function downloadFile(path: string, fallbackFilename: string): Promise<void> {
+  const locale = getActiveLocale();
   const response = await fetch(`${getApiBase()}${path}`, {
     method: 'GET',
     credentials: 'include',
-    headers: { Accept: '*/*' },
+    headers: { Accept: '*/*', 'X-Locale': locale },
   });
 
   if (!response.ok) {
     const errData = (await response.json().catch(() => ({}))) as { message?: string };
     throw new ApiError(
-      errData.message || 'Download failed.',
+      errData.message || (locale === 'fr' ? 'Échec du téléchargement.' : 'Download failed.'),
       response.status,
       errData
     );

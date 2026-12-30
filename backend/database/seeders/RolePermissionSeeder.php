@@ -38,6 +38,8 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'shifts.edit', 'group' => 'shifts', 'label' => 'Edit Shifts'],
             ['name' => 'shifts.delete', 'group' => 'shifts', 'label' => 'Delete Shifts'],
             ['name' => 'shifts.publish', 'group' => 'shifts', 'label' => 'Publish Shifts'],
+            ['name' => 'open_shifts.manage', 'group' => 'shifts', 'label' => 'Manage Open Shifts'],
+            ['name' => 'open_shifts.claim', 'group' => 'shifts', 'label' => 'Claim Open Shifts'],
 
             // Time Entries
             ['name' => 'clockin.bypass', 'group' => 'time_entries', 'label' => 'Bypass Clock-In (Dashboard Landing)'],
@@ -47,7 +49,8 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'time_entries.edit', 'group' => 'time_entries', 'label' => 'Edit Time Entries'],
             ['name' => 'time_entries.approve', 'group' => 'time_entries', 'label' => 'Approve / Reject Time Entries'],
 
-            // QR Code
+            // QR Code & Kiosk
+            ['name' => 'kiosk.access', 'group' => 'qr', 'label' => 'Access Counter Kiosk'],
             ['name' => 'qr.display', 'group' => 'qr', 'label' => 'Display Dynamic QR Code'],
 
             // Reports
@@ -76,7 +79,14 @@ class RolePermissionSeeder extends Seeder
         // Clean up deprecated legacy keys so the matrix stays clean
         Permission::whereNotIn('name', array_keys($permissionIdsByName))->delete();
 
-        $allNames = array_keys($permissionIdsByName);
+        // Permissions OFF by default for ALL roles (enabled only via Roles & Permissions matrix)
+        $disabledByDefault = [
+            'open_shifts.manage',
+            'open_shifts.claim',
+            'qr.display',
+        ];
+
+        $allNames = array_values(array_diff(array_keys($permissionIdsByName), $disabledByDefault));
 
         $managerExcluded = [
             'restaurant.view',

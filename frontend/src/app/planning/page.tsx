@@ -20,6 +20,7 @@ import {
   type MyShiftsResponse,
   type ShiftRecord,
 } from '@/lib/api';
+import { hasPermission } from '@/lib/permissions';
 import {
   formatDayHeading,
   formatMinutes,
@@ -44,10 +45,12 @@ export default function PlanningPage() {
   const [pendingClaim, setPendingClaim] = React.useState<ShiftRecord | null>(null);
   const [claiming, setClaiming] = React.useState(false);
 
-  const loadPlanning = React.useCallback(async (targetWeek?: string) => {
+  const loadPlanning = React.useCallback(async (targetWeek?: string, canClaim?: boolean) => {
     const [shiftRes, openRes] = await Promise.all([
       shiftsApi.my(targetWeek),
-      shiftsApi.open(targetWeek).catch(() => ({ timezone: 'Europe/Paris', data: [] })),
+      canClaim
+        ? shiftsApi.open(targetWeek).catch(() => ({ timezone: 'Europe/Paris', data: [] }))
+        : Promise.resolve({ timezone: 'Europe/Paris', data: [] }),
     ]);
     setData(shiftRes);
     setOpenShifts(openRes.data);
@@ -57,19 +60,23 @@ export default function PlanningPage() {
   React.useEffect(() => {
     let active = true;
 
-    Promise.all([
-      authApi.me(),
-      shiftsApi.my(weekParam),
-      shiftsApi.open(weekParam).catch(() => ({ timezone: 'Europe/Paris', data: [] })),
-    ])
-      .then(([meRes, shiftRes, openRes]) => {
+    Promise.all([authApi.me(), shiftsApi.my(weekParam)])
+      .then(async ([meRes, shiftRes]) => {
         if (!active) return;
         if (meRes.user.locale === 'fr' || meRes.user.locale === 'en') {
           setLocale(meRes.user.locale);
         }
         setUser(meRes.user);
         setData(shiftRes);
-        setOpenShifts(openRes.data);
+        if (hasPermission(meRes.user, 'open_shifts.claim')) {
+          const openRes = await shiftsApi
+            .open(weekParam)
+            .catch(() => ({ timezone: 'Europe/Paris', data: [] }));
+          if (!active) return;
+          setOpenShifts(openRes.data);
+        } else {
+          setOpenShifts([]);
+        }
         setTodayKey(getTodayKey(shiftRes.timezone || meRes.user.shop?.timezone || 'Europe/Paris'));
         setLoading(false);
       })
@@ -96,7 +103,7 @@ export default function PlanningPage() {
         }
       }
       setPendingClaim(null);
-      await loadPlanning(weekParam);
+      await loadPlanning(weekParam, hasPermission(user, 'open_shifts.claim'));
     } catch (err) {
       setPendingClaim(null);
       toast.error(
@@ -104,7 +111,7 @@ export default function PlanningPage() {
           ? err.message
           : t.auth.serverError
       );
-      await loadPlanning(weekParam);
+      await loadPlanning(weekParam, hasPermission(user, 'open_shifts.claim'));
     } finally {
       setClaiming(false);
     }
@@ -169,7 +176,7 @@ export default function PlanningPage() {
       ) : (
         <div className="flex flex-col gap-gutter-md">
           {openShifts.length > 0 ? (
-            <Card className="p-gutter-md rounded-[20px] border border-dashed border-primary bg-primary/5 flex flex-col gap-gutter-sm">
+            <Card className="p-gutter-md rounded-[14px] border border-dashed border-primary bg-primary/5 flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />

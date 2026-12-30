@@ -21,6 +21,7 @@ use Laravel\Sanctum\HasApiTokens;
     'name',
     'email',
     'phone',
+    'avatar_url',
     'password',
     'kiosk_pin_hash',
     'must_change_password',

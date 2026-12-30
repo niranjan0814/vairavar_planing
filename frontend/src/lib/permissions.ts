@@ -5,7 +5,6 @@ export function hasPermission(
   permission: string
 ): boolean {
   if (!user) return false;
-  if (user.role.name === 'super_admin') return true;
   return Array.isArray(user.permissions) && user.permissions.includes(permission);
 }
 

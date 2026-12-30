@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Pencil, Plus, Power, Search, Trash2 } from 'lucide-react';
 import { AlertBanner, Badge, Button, Card, Input, Typography, useToast } from '@/components/atoms';
-import { ConfirmModal, FormField } from '@/components/molecules';
+import { ConfirmModal, FormField, PageHeader } from '@/components/molecules';
 import { AdminShell } from '@/components/templates';
 import { useI18n } from '@/i18n';
 import {
@@ -17,6 +17,7 @@ import {
   type ShopsListResponse,
 } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
+import { extractApiErrors, type FieldErrors } from '@/lib/validation';
 import { cn } from '@/lib/utils';
 
 type FilterStatus = 'all' | 'active' | 'suspended';
@@ -40,6 +41,7 @@ export default function AdminRestaurantsPage() {
   const [editingShop, setEditingShop] = React.useState<ShopRecord | null>(null);
   const [editName, setEditName] = React.useState('');
   const [editAddress, setEditAddress] = React.useState('');
+  const [editErrors, setEditErrors] = React.useState<FieldErrors>({});
   const [savingEdit, setSavingEdit] = React.useState(false);
 
   // Delete state
@@ -131,15 +133,30 @@ export default function AdminRestaurantsPage() {
     setEditingShop(shop);
     setEditName(shop.name);
     setEditAddress(shop.address ?? '');
+    setEditErrors({});
     setFeedback(null);
   }
 
   async function handleSaveEdit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editingShop || !editName.trim()) {
-      setFeedback({ variant: 'error', message: t.auth.validationError });
+    if (!editingShop) return;
+
+    const errs: FieldErrors = {};
+    if (!editName.trim()) {
+      errs.name = t.validation.required;
+    } else if (editName.trim().length < 2) {
+      errs.name = t.validation.minLength.replace('{min}', '2');
+    } else if (editName.trim().length > 255) {
+      errs.name = t.validation.maxLength.replace('{max}', '255');
+    }
+    if (editAddress.trim().length > 500) {
+      errs.address = t.validation.maxLength.replace('{max}', '500');
+    }
+    if (Object.keys(errs).length > 0) {
+      setEditErrors(errs);
       return;
     }
+    setEditErrors({});
 
     setSavingEdit(true);
     setFeedback(null);
@@ -153,6 +170,10 @@ export default function AdminRestaurantsPage() {
       setFeedback({ variant: 'success', message: t.admin.restaurantUpdated });
       toast.success(t.admin.restaurantUpdated);
     } catch (err) {
+      const apiErrs = extractApiErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setEditErrors(apiErrs);
+      }
       const msg =
         err instanceof ApiError && err.status < 500
           ? err.message
@@ -197,35 +218,32 @@ export default function AdminRestaurantsPage() {
   return (
     <AdminShell user={user}>
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-        <div className="flex flex-col gap-1">
-          <Typography variant="headline-lg" as="h1">
-            {t.admin.restaurantsTitle}
-          </Typography>
-          <Typography variant="body-md">{t.admin.restaurantsSubtitle}</Typography>
-        </div>
-
-        {canCreate ? (
-          <Link
-            href="/admin/restaurants/nouveau"
-            className="inline-flex items-center justify-center gap-gutter-sm h-9 px-3.5 rounded-md bg-primary text-on-primary text-[13px] leading-[18px] font-medium hover:bg-primary-hover transition-colors shrink-0 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>{t.admin.createButton}</span>
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title={t.admin.restaurantsTitle}
+        subtitle={t.admin.restaurantsSubtitle}
+        actions={
+          canCreate ? (
+            <Link
+              href="/admin/restaurants/nouveau"
+              className="inline-flex items-center justify-center gap-gutter-sm h-9 px-3.5 rounded-md bg-primary text-on-primary text-[13px] leading-[18px] font-medium hover:bg-primary-hover transition-colors shrink-0 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>{t.admin.createButton}</span>
+            </Link>
+          ) : null
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-        <div className="rounded-[20px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-1">
+        <div className="rounded-[14px] bg-secondary text-on-secondary p-gutter-lg flex flex-col gap-1">
           <span className="text-body-sm text-on-secondary/75">
             {t.admin.statTotal}
           </span>
           <span className="text-headline-lg tabular-nums">{stats.total}</span>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
           <span className="text-body-sm text-on-surface-variant">
             {t.admin.statActive}
           </span>
@@ -234,7 +252,7 @@ export default function AdminRestaurantsPage() {
           </span>
         </div>
 
-        <div className="rounded-[20px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
+        <div className="rounded-[14px] bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-1">
           <span className="text-body-sm text-on-surface-variant">
             {t.admin.statSuspended}
           </span>
@@ -250,11 +268,11 @@ export default function AdminRestaurantsPage() {
 
       {/* Inline Edit Card */}
       {editingShop && canEdit ? (
-        <Card className="p-gutter-lg rounded-[20px] gap-gutter-md">
+        <Card className="p-gutter-lg rounded-[14px] gap-gutter-md">
           <Typography variant="headline-sm" as="h2">
             {t.admin.editRestaurantTitle}
           </Typography>
-          <form onSubmit={handleSaveEdit} className="flex flex-col gap-gutter-md">
+          <form onSubmit={handleSaveEdit} noValidate className="flex flex-col gap-gutter-md">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <FormField
                 id="edit-shop-name"
@@ -262,7 +280,16 @@ export default function AdminRestaurantsPage() {
                 required
                 pill={false}
                 value={editName}
-                onChange={(e) => setEditName(e.target.value)}
+                error={editErrors.name}
+                onChange={(e) => {
+                  setEditName(e.target.value);
+                  setEditErrors((prev) => {
+                    if (!prev.name) return prev;
+                    const next = { ...prev };
+                    delete next.name;
+                    return next;
+                  });
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
               <FormField
@@ -270,7 +297,16 @@ export default function AdminRestaurantsPage() {
                 label={t.admin.addressLabel}
                 pill={false}
                 value={editAddress}
-                onChange={(e) => setEditAddress(e.target.value)}
+                error={editErrors.address}
+                onChange={(e) => {
+                  setEditAddress(e.target.value);
+                  setEditErrors((prev) => {
+                    if (!prev.address) return prev;
+                    const next = { ...prev };
+                    delete next.address;
+                    return next;
+                  });
+                }}
                 className="min-h-[46px] text-body-md bg-surface"
               />
             </div>
@@ -347,8 +383,98 @@ export default function AdminRestaurantsPage() {
         </div>
       </div>
 
-      {/* Restaurants Table */}
-      <div className="rounded-[20px] bg-surface border border-outline-variant overflow-x-auto">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden flex flex-col gap-3">
+        {loading ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.auth.loadingSession}</Typography>
+          </Card>
+        ) : shops.length === 0 ? (
+          <Card className="p-gutter-lg rounded-[12px] text-center">
+            <Typography variant="body-md">{t.admin.emptyList}</Typography>
+          </Card>
+        ) : (
+          shops.map((shop) => (
+            <div
+              key={shop.id}
+              className="rounded-[12px] bg-surface border border-outline-variant p-gutter-md flex flex-col gap-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col min-w-0">
+                  <Typography variant="title-md" as="span" className="truncate">
+                    {shop.name}
+                  </Typography>
+                  {shop.address ? (
+                    <Typography variant="body-sm" as="span" className="truncate">
+                      {shop.address}
+                    </Typography>
+                  ) : null}
+                </div>
+                <Badge
+                  variant={shop.is_active ? 'success' : 'error'}
+                  className={
+                    shop.is_active
+                      ? 'bg-success-container text-on-success-container shrink-0'
+                      : 'bg-error-container text-on-error-container shrink-0'
+                  }
+                >
+                  {shop.is_active ? t.admin.statusActive : t.admin.statusSuspended}
+                </Badge>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-body-sm">
+                <span className="text-on-surface-variant truncate">
+                  {shop.manager ? shop.manager.name : t.admin.noManager}
+                </span>
+                <span className="tabular-nums font-medium text-on-surface shrink-0">
+                  {shop.staff_count} {t.admin.employeesSuffix}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-outline-variant">
+                {canToggleStatus ? (
+                  <button
+                    type="button"
+                    disabled={togglingId === shop.id}
+                    onClick={() => handleToggleActive(shop)}
+                    className="inline-flex items-center gap-1 px-2.5 h-9 rounded-md border border-outline-variant bg-surface text-label-sm text-on-surface hover:bg-surface-container transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Power className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {shop.is_active
+                        ? t.admin.suspendAction
+                        : t.admin.activateAction}
+                    </span>
+                  </button>
+                ) : null}
+                {canEdit ? (
+                  <button
+                    type="button"
+                    aria-label={t.admin.editRestaurantTitle}
+                    onClick={() => openEdit(shop)}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline-variant bg-surface text-on-surface hover:bg-surface-container cursor-pointer"
+                  >
+                    <Pencil className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+                {canDelete ? (
+                  <button
+                    type="button"
+                    aria-label={t.roles.deleteButton}
+                    onClick={() => setPendingDelete(shop)}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline-variant bg-surface text-error hover:bg-error-container cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Restaurants Table (>= md) */}
+      <div className="hidden md:block rounded-[14px] bg-surface border border-outline-variant overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[680px]">
           <thead>
             <tr className="border-b border-outline-variant text-body-sm text-on-surface-variant">

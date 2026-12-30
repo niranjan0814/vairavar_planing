@@ -19,7 +19,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'flex flex-col gap-1.5 p-gutter-md rounded-[20px] bg-surface border border-outline-variant',
+        'flex flex-col gap-1.5 p-gutter-md rounded-[14px] bg-surface border border-outline-variant',
         className
       )}
     >

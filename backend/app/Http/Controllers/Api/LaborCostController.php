@@ -24,7 +24,7 @@ class LaborCostController extends Controller
 
         if (! $shopId) {
             return response()->json([
-                'message' => 'A shop_id is required.',
+                'message' => __('messages.common.shop_required'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -202,7 +202,7 @@ class LaborCostController extends Controller
 
         if (! $shopId) {
             return response()->json([
-                'message' => 'A shop_id is required.',
+                'message' => __('messages.common.shop_required'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 

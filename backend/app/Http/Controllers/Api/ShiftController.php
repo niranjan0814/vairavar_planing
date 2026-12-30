@@ -124,6 +124,61 @@ class ShiftController extends Controller
         ]);
     }
 
+    public function monthlyTotals(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+
+        if ($actor->isSuperAdmin()) {
+            $shop = $request->filled('shop_id') ? Shop::findOrFail($request->integer('shop_id')) : null;
+        } else {
+            $shop = $actor->shop;
+        }
+
+        if (! $shop) {
+            return response()->json([
+                'month' => null,
+                'timezone' => 'Europe/Paris',
+                'totals' => new \stdClass,
+                'open_total_minutes' => 0,
+            ]);
+        }
+
+        $tz = $shop->timezone ?: 'Europe/Paris';
+        $monthParam = $request->query('month');
+        if (is_string($monthParam) && preg_match('/^\d{4}-\d{2}$/', $monthParam)) {
+            $monthStartLocal = CarbonImmutable::createFromFormat('Y-m-d', "{$monthParam}-01", $tz)->startOfDay();
+        } else {
+            $monthStartLocal = CarbonImmutable::now($tz)->startOfMonth();
+        }
+        $monthEndLocal = $monthStartLocal->endOfMonth();
+
+        $shifts = Shift::query()
+            ->where('shop_id', $shop->id)
+            ->where('start_at', '>=', $monthStartLocal->utc())
+            ->where('start_at', '<=', $monthEndLocal->utc())
+            ->get(['user_id', 'start_at', 'end_at', 'break_minutes']);
+
+        $totals = [];
+        $openTotal = 0;
+
+        foreach ($shifts as $shift) {
+            $mins = $shift->durationMinutes();
+            if ($shift->user_id === null) {
+                $openTotal += $mins;
+            } else {
+                $key = (string) $shift->user_id;
+                $totals[$key] = ($totals[$key] ?? 0) + $mins;
+            }
+        }
+
+        return response()->json([
+            'month' => $monthStartLocal->format('Y-m'),
+            'timezone' => $tz,
+            'totals' => empty($totals) ? new \stdClass : $totals,
+            'open_total_minutes' => $openTotal,
+        ]);
+    }
+
     public function openShifts(Request $request): JsonResponse
     {
         $actor = $request->user();
@@ -178,26 +233,26 @@ class ShiftController extends Controller
 
         if (! $actor->shop_id || (int) $shift->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. This shift belongs to another shop.',
+                'message' => __('messages.shifts.forbidden_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
         if (! $actor->is_active) {
             return response()->json([
-                'message' => 'Inactive users cannot claim shifts.',
+                'message' => __('messages.shifts.inactive_user_claim'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($actor->hasPermission('clockin.bypass')) {
             return response()->json([
-                'message' => 'Users with clock-in bypass permission cannot claim shifts.',
+                'message' => __('messages.shifts.bypass_cannot_claim'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $shop = Shop::findOrFail($shift->shop_id);
         if (! $shop->is_active) {
             return response()->json([
-                'message' => 'Cannot claim shifts for a suspended restaurant.',
+                'message' => __('messages.shifts.suspended_shop_claim'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -209,7 +264,7 @@ class ShiftController extends Controller
 
             if (! $locked || $locked->trashed()) {
                 $errorResponse = response()->json([
-                    'message' => 'This open shift is no longer available.',
+                    'message' => __('messages.shifts.open_unavailable'),
                 ], Response::HTTP_NOT_FOUND);
 
                 return;
@@ -217,7 +272,7 @@ class ShiftController extends Controller
 
             if ($locked->user_id !== null) {
                 $errorResponse = response()->json([
-                    'message' => 'This open shift has already been claimed.',
+                    'message' => __('messages.shifts.open_already_claimed'),
                 ], Response::HTTP_CONFLICT);
 
                 return;
@@ -225,7 +280,7 @@ class ShiftController extends Controller
 
             if ($locked->status !== 'published') {
                 $errorResponse = response()->json([
-                    'message' => 'Only published open shifts can be claimed.',
+                    'message' => __('messages.shifts.open_only_published'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
 
                 return;
@@ -236,7 +291,7 @@ class ShiftController extends Controller
 
             if ($startAt->lessThan(CarbonImmutable::now('UTC'))) {
                 $errorResponse = response()->json([
-                    'message' => 'Cannot claim a shift that has already started.',
+                    'message' => __('messages.shifts.open_already_started'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
 
                 return;
@@ -244,7 +299,7 @@ class ShiftController extends Controller
 
             if ($this->hasOverlap($shop->id, $actor->id, $startAt, $endAt, $locked->id)) {
                 $errorResponse = response()->json([
-                    'message' => 'You already have an overlapping shift at this time.',
+                    'message' => __('messages.shifts.overlap_claim'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
 
                 return;
@@ -298,38 +353,44 @@ class ShiftController extends Controller
         ]);
 
         $targetUser = isset($validated['user_id']) ? User::findOrFail($validated['user_id']) : null;
+
+        if (! $targetUser && ! $actor->hasPermission('open_shifts.manage')) {
+            return response()->json([
+                'message' => __('messages.common.forbidden'),
+            ], Response::HTTP_FORBIDDEN);
+        }
         $shopId = $actor->isSuperAdmin()
             ? ($validated['shop_id'] ?? $targetUser?->shop_id)
             : $actor->shop_id;
 
         if (! $shopId) {
             return response()->json([
-                'message' => 'A shop_id is required.',
+                'message' => __('messages.common.shop_required'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($targetUser && (int) $targetUser->shop_id !== (int) $shopId) {
             return response()->json([
-                'message' => 'Forbidden. Target user does not belong to this shop.',
+                'message' => __('messages.shifts.forbidden_target_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
         $shop = Shop::findOrFail($shopId);
         if (! $shop->is_active) {
             return response()->json([
-                'message' => 'Cannot create shifts for a suspended restaurant.',
+                'message' => __('messages.shifts.suspended_shop_create'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($targetUser && ! $targetUser->is_active) {
             return response()->json([
-                'message' => 'Cannot assign shifts to an inactive user.',
+                'message' => __('messages.shifts.inactive_user_assign'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($targetUser && $targetUser->hasPermission('clockin.bypass')) {
             return response()->json([
-                'message' => 'Users with clock-in bypass permission do not require shifts.',
+                'message' => __('messages.shifts.bypass_no_shift'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -340,26 +401,26 @@ class ShiftController extends Controller
 
         if ($startAt->setTimezone($tz)->toDateString() < CarbonImmutable::now($tz)->toDateString()) {
             return response()->json([
-                'message' => 'Cannot create shifts in the past.',
+                'message' => __('messages.shifts.past_date_create'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $grossMinutes = (int) round($startAt->diffInMinutes($endAt));
         if ($grossMinutes > 840) {
             return response()->json([
-                'message' => 'Shift duration cannot exceed 14 hours.',
+                'message' => __('messages.shifts.max_duration'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($breakMinutes >= $grossMinutes) {
             return response()->json([
-                'message' => 'Break duration must be shorter than the shift duration.',
+                'message' => __('messages.shifts.break_shorter'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($targetUser && $this->hasOverlap($shop->id, $targetUser->id, $startAt, $endAt)) {
             return response()->json([
-                'message' => 'This employee already has an overlapping shift.',
+                'message' => __('messages.shifts.overlap'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -417,7 +478,7 @@ class ShiftController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $shift->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot modify shifts from another shop.',
+                'message' => __('messages.shifts.forbidden_modify_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -434,7 +495,7 @@ class ShiftController extends Controller
 
         if ($shift->timeEntries()->exists()) {
             return response()->json([
-                'message' => 'Cannot edit a shift that already has clock-in records.',
+                'message' => __('messages.shifts.has_time_entries'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -445,7 +506,7 @@ class ShiftController extends Controller
         $existingDate = $shift->start_at->toImmutable()->setTimezone($tz)->toDateString();
         if ($existingDate < $todayLocal) {
             return response()->json([
-                'message' => 'Cannot edit shifts from past dates.',
+                'message' => __('messages.shifts.past_date_edit'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -461,26 +522,26 @@ class ShiftController extends Controller
 
         if ($startAt->setTimezone($tz)->toDateString() < $todayLocal) {
             return response()->json([
-                'message' => 'Cannot move a shift to a past date.',
+                'message' => __('messages.shifts.past_date_move'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($endAt->lessThanOrEqualTo($startAt)) {
             return response()->json([
-                'message' => 'Shift end time must be after start time.',
+                'message' => __('messages.shifts.end_after_start'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $grossMinutes = (int) round($startAt->diffInMinutes($endAt));
         if ($grossMinutes > 840) {
             return response()->json([
-                'message' => 'Shift duration cannot exceed 14 hours.',
+                'message' => __('messages.shifts.max_duration'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($breakMinutes >= $grossMinutes) {
             return response()->json([
-                'message' => 'Break duration must be shorter than the shift duration.',
+                'message' => __('messages.shifts.break_shorter'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -488,26 +549,35 @@ class ShiftController extends Controller
             ? $validated['user_id']
             : $shift->user_id;
 
+        if (
+            ($shift->user_id === null || $effectiveUserId === null)
+            && ! $actor->hasPermission('open_shifts.manage')
+        ) {
+            return response()->json([
+                'message' => __('messages.common.forbidden'),
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         if ($effectiveUserId !== null) {
             $targetUser = User::findOrFail($effectiveUserId);
             if ((int) $targetUser->shop_id !== (int) $shift->shop_id) {
                 return response()->json([
-                    'message' => 'Forbidden. Target user does not belong to this shop.',
+                    'message' => __('messages.shifts.forbidden_target_other_shop'),
                 ], Response::HTTP_FORBIDDEN);
             }
             if (! $targetUser->is_active) {
                 return response()->json([
-                    'message' => 'Cannot assign shifts to an inactive user.',
+                    'message' => __('messages.shifts.inactive_user_assign'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
             if ($targetUser->hasPermission('clockin.bypass')) {
                 return response()->json([
-                    'message' => 'Users with clock-in bypass permission do not require shifts.',
+                    'message' => __('messages.shifts.bypass_no_shift'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
             if ($this->hasOverlap($shift->shop_id, $targetUser->id, $startAt, $endAt, $shift->id)) {
                 return response()->json([
-                    'message' => 'This employee already has an overlapping shift.',
+                    'message' => __('messages.shifts.overlap'),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
@@ -557,7 +627,7 @@ class ShiftController extends Controller
 
         if (! $actor->isSuperAdmin() && (int) $shift->shop_id !== (int) $actor->shop_id) {
             return response()->json([
-                'message' => 'Forbidden. You cannot delete shifts from another shop.',
+                'message' => __('messages.shifts.forbidden_delete_other_shop'),
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -582,7 +652,7 @@ class ShiftController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        return response()->json(['message' => 'Shift deleted successfully.']);
+        return response()->json(['message' => __('messages.shifts.deleted')]);
     }
 
     public function copyWeek(Request $request): JsonResponse
@@ -593,19 +663,21 @@ class ShiftController extends Controller
             'shop_id' => ['nullable', 'integer', 'exists:shops,id'],
             'source_week' => ['required', 'string', 'regex:/^\d{4}-W\d{2}$/'],
             'target_week' => ['required', 'string', 'regex:/^\d{4}-W\d{2}$/'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'open_only' => ['sometimes', 'boolean'],
         ]);
 
         $shopId = $actor->isSuperAdmin() ? ($validated['shop_id'] ?? null) : $actor->shop_id;
         if (! $shopId) {
             return response()->json([
-                'message' => 'A shop_id is required.',
+                'message' => __('messages.common.shop_required'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $shop = Shop::findOrFail($shopId);
         if (! $shop->is_active) {
             return response()->json([
-                'message' => 'Cannot copy shifts into a suspended restaurant.',
+                'message' => __('messages.shifts.suspended_shop_copy'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -617,17 +689,32 @@ class ShiftController extends Controller
 
         if ($tgtEnd->toDateString() < $todayLocal) {
             return response()->json([
-                'message' => 'Cannot copy shifts into a past week.',
+                'message' => __('messages.shifts.past_week_copy'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $dayOffset = (int) round($srcStart->diffInDays($tgtStart, false));
+
+        $canManageOpen = $actor->hasPermission('open_shifts.manage');
+
+        if (! empty($validated['open_only']) && ! $canManageOpen) {
+            return response()->json([
+                'message' => __('messages.common.forbidden'),
+            ], Response::HTTP_FORBIDDEN);
+        }
 
         $sourceShifts = Shift::query()
             ->with('user.role.permissions')
             ->where('shop_id', $shop->id)
             ->where('start_at', '<=', $srcEnd->utc())
             ->where('end_at', '>=', $srcStart->utc())
+            ->when(
+                ! empty($validated['open_only']),
+                fn ($q) => $q->whereNull('user_id'),
+                fn ($q) => isset($validated['user_id'])
+                    ? $q->where('user_id', (int) $validated['user_id'])
+                    : (! $canManageOpen ? $q->whereNotNull('user_id') : $q)
+            )
             ->get();
 
         $copied = 0;
@@ -709,14 +796,14 @@ class ShiftController extends Controller
         $shopId = $actor->isSuperAdmin() ? ($validated['shop_id'] ?? null) : $actor->shop_id;
         if (! $shopId) {
             return response()->json([
-                'message' => 'A shop_id is required.',
+                'message' => __('messages.common.shop_required'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $shop = Shop::findOrFail($shopId);
         if (! $shop->is_active) {
             return response()->json([
-                'message' => 'Cannot publish shifts for a suspended restaurant.',
+                'message' => __('messages.shifts.suspended_shop_publish'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
